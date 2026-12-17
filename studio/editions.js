@@ -1,3 +1,4 @@
+import {screens,screenSeeds,composeScreen} from './screens.js?v=19'
 import {screen as interfacePage} from './interfaces.js?v=16'
 import {editionRatio} from './aspects.js?v=16'
 import {lounge,loungeSeeds,loungePage} from './lounge.js?v=16'
@@ -6,11 +7,11 @@ import {collection,moreSeeds,paperColors,composeEdition} from './collection.js?v
 import {commentsOn,illustrate} from './paper.js?v=16'
 // title, subheading, Lucide mark, group, editable keys and image aspect ratios
 export const editions={
- ...lounge,...issues,...collection,
+ ...screens,...lounge,...issues,...collection,
  magazine:['杂志内页','经典版 · 横幅 / 副标题 / 标题','BookOpen','杂志',['刊名','期号','标题','副标题','正文','署名','页码'],{插图:1.64}],
  wx:['微信聊天','WeChat · 对话','MessageCircle','聊天',['对方昵称','聊天时间'],{头像:1,对方头像:1}],
  qq:['QQ 聊天','QQ · 对话','MessagesSquare','聊天',['对方昵称','在线状态','聊天时间'],{头像:1,对方头像:1}],
- youtube:['YouTube 视频','YouTube · 视频详情','Play','图文',['视频标题','浏览量','时间','署名','订阅人数','点赞数','正文','精选评论'],{视频封面:16/9,头像:1,留言头像:1}],
+ youtube:['YouTube 视频','YouTube · 视频详情','Play','图文',['视频标题','浏览量','时间','署名','订阅人数','点赞数','评论数','正文','精选评论'],{视频封面:16/9,头像:1,留言头像:1}],
  icity:['iCity 日记','iCity · 生活片段','CloudSun','图文',['日记名','署名','用户名','标题','正文','地点','天气','日期','星期','日记时间','第二条昵称','第二条账号','第二条正文'],{头像:1,日记配图:1.46,对方头像:1,第二条配图:1.46}],
  garnet:['绯红书摘','摘录 · 竖排旁注','Quote','文字',['标题','章节','正文','出处','英文出处','旁注'],{}],
  newsprint:['靛蓝扉页','纸感 · 大字引题','Newspaper','文字',['标题','章节','正文','补记','页脚'],{}],
@@ -24,7 +25,7 @@ export const inkPaper={
  garnet:['#ffffff','#aa263c'],newsprint:['#f6f6f3','#44557d'],verse:['#ffffff','#123cac'],novel:['#faf9f6','#25262a'],magazine:['#fcfbf8','#202021'],wx:['#ededed','#181818'],qq:['#f2f5fa','#1b2131']
 }
 export const seeds={
- ...moreSeeds,...loungeSeeds,...issueSeeds,
+ ...screenSeeds,...moreSeeds,...loungeSeeds,...issueSeeds,
  刊名:'Sunday Journal',期号:'VOL. 08    /    SUMMER',标题:'',副标题:'',页码:'024',对方昵称:'小满',在线状态:'手机在线',聊天时间:'今天 17:20',等级:'Lv. 8',歌单名:'我喜欢的音乐',曲目:'',视频标题:'日常影像｜把夏天留在这一帧里',订阅人数:'1.2 万',精选评论:'画面里的风好像也吹到了这里。',日期:'2026 / 07 / 19',星期:'星期日',天气:'晴，微风',章节:'',出处:'',英文出处:'',旁注:'',补记:'',页脚:'p a p e r l y',作者名:'佚名',译文:'',书名:'夏日来信',对话2:'后来呢？',对话3:'后来，我们一起去看了海。',方向1:'left',方向2:'right',方向3:'left'
 }
 export const chatIds=s=>s.messages??[1,2,3]
@@ -56,7 +57,8 @@ export function edition(s,c,has){
  const foot=optional('出处','text-align:right;font-size:42px;margin-top:76px')
  const avatar=(key='头像',size=104)=>img(key,size,size,size/2)
  let html
- if(['wiki','press','letter','icity'].includes(id))html=interfacePage(s,c,has,{d,row,fill,glyph,img,text,word,span})
+ if(screens[id])html=composeScreen(s,c,has,{d,row,fill,glyph,img,text,word})
+ else if(['wiki','press','letter','icity'].includes(id))html=interfacePage(s,c,has,{d,row,fill,glyph,img,text,word,span})
  else if(lounge[id])html=loungePage(s,c,has,{d,row,fill,glyph,img,text,word,span,chatIds,lineKey})
  else if(issues[id])html=composeIssue(s,c,has,{d,row,fill,glyph,img,text,word})
  else if(collection[id])html=composeEdition(s,c,has,{d,row,fill,big,small,glyph,img,text,word})
@@ -91,8 +93,8 @@ export function edition(s,c,has){
   html=d('display:flex;flex-direction:column;min-height:'+(s.auto?1300:s.height)+'px',head+small(word('聊天时间'),'text-align:center;margin:44px 0')+d('padding:0 37px;flex:1',messages)+input)
  }else if(id==='youtube'){
   const screen=has('视频封面')?img('视频封面',1080,608):d('height:608px;display:grid;place-items:center;background:'+soft,d('background:#f03;color:white;border-radius:38px;padding:21px 61px',glyph('Play',88)))
-  const buttons=row(d('padding:18px 35px;border-radius:80px;background:'+soft,row(glyph('ThumbsUp',42)+word('点赞数')+'　│ '+glyph('ThumbsDown',42)))+row(glyph('Share2',43)+'分享')+row(glyph('Download',43)+'下载'),'justify-content:space-between;font-size:38px;margin:40px 0')
-  html=screen+d('padding:40px',big(word('视频标题'),55)+small(word('浏览量')+' 次观看　'+word('时间'),'margin-top:14px')+row(avatar()+d('flex:1',big(word('署名'),42)+small(word('订阅人数')+' 位订阅者'))+d('background:'+fg+';color:'+bg+';border-radius:70px;padding:20px 48px','订阅'),'margin:48px 0')+buttons+text(39)+(commentsOn(s)?d('padding:36px;background:'+soft+';border-radius:30px;margin-top:42px',big('评论',41)+row(avatar('留言头像',76)+word('精选评论'),'margin-top:25px')):'') )
+  const buttons=row(d('padding:18px 35px;border-radius:80px;background:'+soft,row(glyph('ThumbsUp',42)+word('点赞数')+'　│ '+glyph('ThumbsDown',42)))+row(glyph('MessageCircle',45)+word('评论数'),'gap:12px')+row(glyph('Share2',43)+'分享')+row(glyph('Download',43)+'下载'),'justify-content:space-between;font-size:38px;margin:40px 0')
+  html=screen+d('padding:40px',big(word('视频标题'),55)+small(word('浏览量')+' 次观看　'+word('时间'),'margin-top:14px')+row(avatar()+d('flex:1',big(word('署名'),42)+small(word('订阅人数')+' 位订阅者'))+d('background:'+fg+';color:'+bg+';border-radius:70px;padding:20px 48px','订阅'),'margin:48px 0')+buttons+text(39)+(commentsOn(s)?d('padding:36px;background:'+soft+';border-radius:30px;margin-top:42px',big('评论　'+word('评论数'),41)+row(avatar('留言头像',76)+word('精选评论'),'margin-top:25px')):'') )
  }
  return [editions[id][0],bg,fg,illustrate(s,html)]
 }

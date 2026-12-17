@@ -1,11 +1,33 @@
-#paperly-st-panel { margin:8px 0; padding:10px 0; border-top:1px solid var(--SmartThemeBorderColor,#8884) }
-#paperly-st-panel .checkbox_label { font-size:.92em; margin:8px 0; gap:8px }
+#paperly-st-options { padding:6px 8px 12px }
+#paperly-st-options .checkbox_label { margin:12px 0; gap:8px }
+#paperly-st-options .paperly-position[hidden] { display:none!important }
+#paperly-st-options .paperly-position { display:grid; gap:8px; font-size:.92em }
+#paperly-st-options [role="group"] { display:flex; gap:3px; padding:3px; background:#8882; border-radius:11px }
+#paperly-st-options [role="group"] button { flex:1; padding:9px 4px; border-radius:9px; font:inherit; color:inherit; background:none; border:1px solid transparent; cursor:pointer; opacity:.7 }
+#paperly-st-options [role="group"] i { font-size:.82em; margin-right:8px }
+#paperly-st-options button[aria-pressed="true"] { background:var(--SmartThemeBlurTintColor,#8883); border-color:#8884; box-shadow:0 1px 3px #0001; opacity:1 }
+#paperly-st-options label[for] { display:flex; justify-content:space-between; margin-top:8px }
+#paperly-st-options small { opacity:.72; line-height:1.5 }
+#paperly-st-gap { width:100%; margin:0 }
+#paperly-st-launch { justify-content:center; padding:10px 6px; margin:4px 0 }
 #paperly-st-launch,#paperly-st-wand { width:100%; display:flex; gap:10px; align-items:center; color:inherit; font:inherit; cursor:pointer }
 #paperly-st-wand { background:transparent; text-align:left; border:none; padding:7px 10px }
 #paperly-st-wand:hover { background:#8883 }
 #paperly-st-open[hidden] { display:none!important }
-#paperly-st-open { position:fixed; z-index:2147483646; width:max-content; display:flex; align-items:center; gap:9px; height:42px; padding:0 17px; margin:0; border:1px solid #ffffff28; border-radius:24px; box-shadow:0 3px 20px #0003,0 1px 3px #0002; color:#fafafa; background:rgba(28,28,32,.96); font:500 14px/1 system-ui,sans-serif; cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation }
-#paperly-st-open:hover { background:#38383e }
+#paperly-st-open {
+    position:fixed; z-index:2147483646; width:max-content; display:flex; align-items:center; gap:6px;
+    box-sizing:border-box; height:36px; padding:0 12px 0 9px; margin:0; cursor:pointer;
+    border:1px solid #8884; border-radius:12px; color:#27262b; background:linear-gradient(155deg,#fffefef7,#f2f1f5eb);
+    box-shadow:inset 0 1px 1px #ffffff57,0 4px 14px #18121f1a,0 1px 3px #18121f09;
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); text-shadow:none;
+    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation;
+}
+#paperly-st-open.paperly-ink { color:#f6f5f8; background:linear-gradient(150deg,#37363ef5,#1c1b21ed); border-color:#ffffff30; box-shadow:inset 0 1px 1px #ffffff13,0 3px 15px #0003 }
+#paperly-st-open::before { content:""; position:absolute; inset:-4px -2px }
+#paperly-st-open span { font:italic 16px/1 Georgia,"Times New Roman",serif; letter-spacing:-.35px }
+#paperly-st-open small { font:400 12px/1.1 system-ui,sans-serif; letter-spacing:1px; padding-left:8px; margin-left:2px; border-left:1px solid #8886 }
+#paperly-st-open:active { transform:scale(.97) }
+#paperly-st-open > * { pointer-events:none }
 #paperly-st-shell:not([open]) { display:none!important }
 #paperly-st-shell[open] { position:fixed; inset:0; margin:auto; padding:0; box-sizing:border-box; display:flex; flex-direction:column; height:96vh; height:96dvh; width:min(1480px,97vw); max-height:none; max-width:none; border:none; border-radius:20px; background:#f7f7f8; color:#222329; overflow:hidden; font:14px system-ui,sans-serif; box-shadow:0 20px 70px #0005; overscroll-behavior:contain }
 #paperly-st-shell::backdrop { background:#11121a99; backdrop-filter:blur(7px) }

@@ -1,6 +1,6 @@
 import { readRoles } from './roles.js';
 // Native SillyTavern UI extension. The editor is loaded only on explicit open.
-const studioURL = new URL('./studio/index.html?v=1.2.0', import.meta.url);
+const studioURL = new URL('./studio/index.html?v=1.3.0', import.meta.url);
 const host = document.body;
 const make = (tag, attrs = {}, label) => {
     const node = document.createElement(tag);
@@ -25,7 +25,23 @@ async function install() {
     const key = 'paperly-st:selection:' + scope;
     let enabled = true;
     try { enabled = localStorage.getItem(key) !== 'off'; } catch {}
-    const pop = action('paperly-st-open', 'Paperly 排版');
+    const positionKey = 'paperly-st:position:' + scope;
+    let side = 'above', gap = 56;
+    try {
+        const saved = JSON.parse(localStorage.getItem(positionKey));
+        if (saved?.side === 'below') side = 'below';
+        if (Number.isFinite(saved?.gap)) gap = Math.min(120, Math.max(12, saved.gap));
+    } catch {}
+    function savePosition() {
+        try { localStorage.setItem(positionKey, JSON.stringify({ side, gap })); } catch {}
+        schedule();
+    }
+    const pop = make('button', { id: 'paperly-st-open', type: 'button', 'aria-label': 'Paperly 排版' });
+    pop.innerHTML = `<svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="M15.4 18C7 18 3 12 2.7 4.2 10.9 5.6 15.3 10.7 15.4 18ZM16.6 18c9 0 12.2-6 12.7-13.8C21 6.1 16.7 10.7 16.6 18ZM15.1 18.6C9 17.4 4 23 6.3 27.2c4 1 7.6-2.5 8.8-8.6ZM16.9 18.6c6.1-1.2 11.1 4.4 8.8 8.6-4 1-7.6-2.5-8.8-8.6Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+        <path d="m16 1 .9 3L20 5l-3.1.9L16 9l-1-3.1L12 5l3-1Z" fill="currentColor"/>
+        <path d="M4 6l12 12L28 6M7 26l9-8 9 8" stroke="currentColor" opacity=".55"/>
+    </svg><span>Paperly</span><small>排版</small>`;
     pop.hidden = true;
     const shell = make('dialog', { id: 'paperly-st-shell', 'aria-label': 'Paperly 排版工作室' });
     const back = make('button', { type: 'button', 'aria-label': '关闭 Paperly，返回聊天' }, '‹  返回酒馆');
@@ -119,14 +135,22 @@ async function install() {
         const right = x + (vv?.width || innerWidth), bottom = y + (vv?.height || innerHeight);
         const rects = Array.from(range.getClientRects()).filter(r => r.width && r.height && r.bottom > y && r.top < bottom && r.left < right && r.right > x);
         if (!rects.length) { pop.hidden = true; return; }
-        const start = rects[0], end = rects.at(-1);
+        const chat = current.source.closest('#chat').getBoundingClientRect();
+        const first = rects.reduce((a,b) => a.top < b.top ? a : b);
+        const last = rects.reduce((a,b) => a.bottom > b.bottom ? a : b);
+        const minY = Math.max(y,chat.top) + 7, maxY = Math.min(bottom,chat.bottom) - 7;
+        if (last.bottom <= minY || first.top >= maxY) { pop.hidden = true; return; }
+        const rgb = getComputedStyle(current.source).color.match(/[0-9.]+/g)?.map(Number);
+        pop.classList.toggle('paperly-ink', !!rgb && .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2] > 150);
         pop.hidden = false;
         const w = pop.offsetWidth, h = pop.offsetHeight;
-        const below = end.bottom + 16;
-        // Leave breathing room above native iOS selection handles and menus.
-        const top = below + h < bottom - 12 ? below : start.top - h - 56;
-        pop.style.top = Math.max(y + 9, Math.min(bottom - h - 12, top < y ? bottom - h - 14 : top)) + 'px';
-        pop.style.left = Math.max(x + 9, Math.min(right - w - 9, (end.left + end.right - w) / 2)) + 'px';
+        const up = first.top - minY - h, down = maxY - last.bottom - h;
+        // Respect the preferred side when possible, shrinking only the gap at an edge.
+        const above = side === 'above' ? up >= 12 || up >= down : down < 12 && up > down;
+        const anchor = above ? first : last;
+        const top = above ? first.top - gap - h : last.bottom + gap;
+        pop.style.top = Math.max(minY, Math.min(maxY - h, top)) + 'px';
+        pop.style.left = Math.max(x + 9, Math.min(right - w - 9, (anchor.left + anchor.right - w) / 2)) + 'px';
     }
     function schedule() {
         if (!raf && (!pop.hidden || selection())) raf = requestAnimationFrame(place);
@@ -172,7 +196,21 @@ async function install() {
         const menu = document.querySelector('#extensionsMenu');
         if (settings && !document.getElementById('paperly-st-panel')) {
             const panel = make('div', { id: 'paperly-st-panel', class: 'extension_container' });
-            const launch = action('paperly-st-launch', 'Paperly 排版');
+            const drawer = make('div', { class: 'inline-drawer' });
+            const header = make('div', { class: 'inline-drawer-toggle inline-drawer-header', role: 'button', tabindex: '0', 'aria-expanded': 'false', 'aria-controls': 'paperly-st-options' });
+            const toggle = make('div', { class: 'inline-drawer-icon fa-solid fa-circle-chevron-down down', 'aria-hidden': 'true' });
+            header.append(make('strong', {}, 'Paperly 排版'), toggle);
+            header.onkeydown = event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    header.click();
+                }
+            };
+            // SillyTavern owns the slide animation and chevron state.
+            new MutationObserver(() => header.setAttribute('aria-expanded', String(toggle.classList.contains('up'))))
+                .observe(toggle, { attributes: true, attributeFilter: ['class'] });
+            const content = make('div', { id: 'paperly-st-options', class: 'inline-drawer-content' });
+            const launch = action('paperly-st-launch', '打开 Paperly 工作室');
             launch.className = 'menu_button menu_button_icon';
             launch.onclick = () => open();
             const label = make('label', { class: 'checkbox_label' });
@@ -180,11 +218,37 @@ async function install() {
             checkbox.checked = enabled;
             checkbox.onchange = () => {
                 enabled = checkbox.checked;
+                controls.hidden = !enabled;
                 try { localStorage.setItem(key, enabled ? 'on' : 'off'); } catch {}
                 schedule();
             };
             label.append(checkbox, '选中聊天正文时显示排版按钮');
-            panel.append(launch, label);
+            const controls = make('div', { class: 'paperly-position' });
+            controls.hidden = !enabled;
+            const choices = make('div', { role: 'group', 'aria-label': '选文按钮位置' });
+            const syncSide = () => {
+                for (const choice of choices.children) choice.setAttribute('aria-pressed',String(choice.value === side));
+            };
+            for (const [value, text, arrow] of [['above','文字上方','up'],['below','文字下方','down']]) {
+                const btn = make('button', { type: 'button', value });
+                btn.append(make('i', { class: 'fa-solid fa-arrow-' + arrow, 'aria-hidden':'true' }), text);
+                btn.onclick = () => { side = value; syncSide(); savePosition(); };
+                choices.append(btn);
+            }
+            syncSide();
+            const distance = make('input', { id:'paperly-st-gap', type:'range', min:'12', max:'120', step:'2', value:gap });
+            const gapLabel = make('label', { for:'paperly-st-gap' }, '离文字的距离');
+            const number = make('output', { for:'paperly-st-gap' }, gap + ' px');
+            gapLabel.append(number);
+            distance.oninput = () => {
+                gap = Number(distance.value);
+                number.value = gap + ' px';
+                savePosition();
+            };
+            controls.append(choices, gapLabel, distance, make('small', {}, '靠近屏幕边缘时会自动避让。'));
+            content.append(launch, label, controls);
+            drawer.append(header, content);
+            panel.append(drawer);
             settings.append(panel);
         }
         if (menu && !document.getElementById('paperly-st-wand')) {

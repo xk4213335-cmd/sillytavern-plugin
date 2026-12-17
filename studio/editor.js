@@ -6,13 +6,13 @@ import {applyFields,fieldStyle,changeStyle,familyOf,requests,forgetFont} from '.
 
 import {setupRoom} from './darkroom.js?v=16'
 import {paper,inserted,shapes,positions,mask,clip,artKeys,config,place,nextArt,restore,canComment,commentsOn,toggleReplies,typeStyle} from './paper.js?v=16'
-import {editions,edition,extra,seeds,isChat,chatIds,lineKey} from './editions.js?v=16'
+import {editions,edition,extra,seeds,isChat,chatIds,lineKey} from './editions.js?v=19'
 import {swatches,mix,readable,lum} from './colors.js?v=16'
 import {fontStorage} from './local-fonts.js?v=18'
 
 import {setupCollage} from './collage.js?v=17'
 import {fonts,findFont,prepare,available,release,retain,stopWorker} from './fonts.js?v=18'
-import {networks,post,builtin,replies,prefix,amount,ratiosForPhotos,setting,proportion,isArt,isHead,defaults,badge,palette,profileTemplate,socialTemplate} from './social.js?v=16'
+import {networks,post,builtin,replies,prefix,amount,ratiosForPhotos,setting,proportion,isArt,isHead,defaults,badge,palette,profileTemplate,socialTemplate} from './social.js?v=19'
 import {load,readPhoto,cropEditor,cropRect} from './crop.js?v=16'
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const icon=name=>'<i data-lucide="'+name+'"></i>', icons=()=>lucide.createIcons()
@@ -148,7 +148,11 @@ function render(s){
   el.style.removeProperty('font-family');el.style.removeProperty('font-weight')
  }
  const outputImage=k=>privacy.faces&&isHead(k)?logo:src(s,k)
- applyFields(t.content,s,pics,k=>profile?'':outputImage(k))
+ // A blank total follows the authored replies, even while their list is hidden.
+ const total=s.id==='youtube'?1:replies(s).length
+ const display=canComment(s)&&!String(s.values.评论数??'').trim()
+  ?{...s,values:{...s.values,评论数:String(total)}}:s
+ applyFields(t.content,display,pics,k=>profile?'':outputImage(k))
  const hits=redact(t.content,maskWords(),privacy.mode,s.night)
  $('#save').classList.toggle('active',!!masked())
  const markup=[...t.content.childNodes].filter(n=>n.nodeType!==3||n.textContent.trim()).map(n=>xml.serializeToString(n)).join('')
@@ -298,6 +302,7 @@ function control(label,key,target,type='text',opts='',parent=fieldsNode){
  if(tag==='input')el.type=type
  el.setAttribute('aria-label',label)
  el.dataset.key=key
+ if(key==='评论数')el.placeholder='自动 · '+(state.id==='youtube'?1:replies(state).length)
  if(type==='range'){
   const [min,max,step=1]=opts;el.min=min;el.max=max;el.step=step
  }
@@ -869,7 +874,11 @@ function postFields(){
  avatarRow(fieldsNode,'头像','作者头像')
  if(state.id==='x'||state.id==='ig')pairFields(['昵称','署名'],['用户名','用户名'])
  else control('昵称','署名',v)
- if(state.id==='moments')return
+ if(state.id==='moments'){
+  sectionTitle('互动数据','STATS')
+  control('评论数','评论数',v)
+  return
+ }
  const verify=add('<label class="check"><input id="verified" type="checkbox">显示认证标记</label>').firstChild
  verify.checked=!!v.认证
  verify.onchange=()=>{remember();v.认证=verify.checked;preview()}
@@ -880,6 +889,7 @@ function postFields(){
  }else if(state.id==='weibo')pairFields(['点赞','点赞数'],['转发','转发数'])
  else if(state.id==='red')pairFields(['点赞','点赞数'],['收藏','收藏数'])
  else control('点赞','点赞数',v)
+ control('评论数','评论数',v)
 }
 function avatarRow(parent,k,label){
  const row=document.createElement('div')
@@ -978,7 +988,9 @@ function commentFields(){
  const toggle=add('<label class="check replyControl"><input type="checkbox">显示评论区</label>').querySelector('input')
  toggle.checked=commentsOn(state)
  toggle.onchange=()=>{remember();toggleReplies(state,!toggle.checked);refresh()}
- if(!toggle.checked){add('<p>已隐藏，原来的评论和图片都保留。重新开启即可恢复。</p>');return}
+ control('评论数','评论数',state.values)
+ add('<p>留空时按已有评论条数显示。关闭评论区只隐藏列表，图标和数字会保留。</p>')
+ if(!toggle.checked)return
  if(state.id==='youtube'){
   sectionTitle('精选评论','COMMENT')
   avatarRow(fieldsNode,'留言头像','留言头像')

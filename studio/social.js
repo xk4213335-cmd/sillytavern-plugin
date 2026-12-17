@@ -1,6 +1,6 @@
 import {presets,parseRatio} from './aspects.js?v=16'
 import {commentsOn} from './paper.js?v=16'
-import {editions,extra,inkPaper} from './editions.js?v=16'
+import {editions,extra,inkPaper} from './editions.js?v=19'
 import {colors,lum,mix,readable} from './colors.js?v=16'
 // Built-ins have string IDs, leaving existing numbered HTML projects intact.
 export const networks = {
@@ -23,7 +23,7 @@ export const isArt=k=>typeof k==='string'&&/^(评论\d+)?配图[1-9]$/.test(k)
 export const isHead=k=>typeof k==='string'&&/^(评论\d+|对方|留言)?头像$/.test(k)
 export const defaults={
  设备:'iPhone 客户端',赞过:'夏日来信、小满、Luna',
- 笔记标题:'留住片刻的光',地点:'Seoul, Korea',话题:'#日常碎片  #生活记录',浏览量:'1,314',点赞数:'128',收藏数:'36',转发数:'12',认证:true,
+ 笔记标题:'留住片刻的光',地点:'Seoul, Korea',话题:'#日常碎片  #生活记录',浏览量:'1,314',点赞数:'128',评论数:'',收藏数:'36',转发数:'12',认证:true,
  评论1昵称:'June',评论1用户名:'june',评论1发言:'读到这里，想起了一个很安静的傍晚。',评论1时间:'1小时',评论1点赞:'8'
 }
 const glyphCache=new Map()
@@ -111,16 +111,16 @@ export function socialTemplate(s,has){
  if(id==='weibo'){
   const orange=s.tint?c.accent:s.night?'#ffbc56':'#c86b00'
   const head=row(avatar()+user(node('color:'+orange,by),slim('{{时间}}　来自 {{设备}}'))+node('color:'+orange+';border:2px solid currentColor;border-radius:80px;padding:10px 32px','＋ 关注'))
-  const stats=spread(tools('Repeat2','转发数')+(on?row(icon('MessageCircle',49)+count):'')+tools('ThumbsUp','点赞数'),'padding:34px 82px 28px;color:'+c.muted+';border-top:'+line)
-  html=top('微博正文')+node('padding:42px 42px 20px',head+body()+node('font-size:40px;color:'+c.accent+';margin-top:20px',word('话题'))+gallery('',996,12))+stats+(count?node('height:23px;background:'+c.soft,'')+repliesTitle('精选评论　'+count)+comments:'')
+  const stats=spread(tools('Repeat2','转发数')+tools('MessageCircle','评论数')+tools('ThumbsUp','点赞数'),'padding:34px 82px 28px;color:'+c.muted+';border-top:'+line)
+  html=top('微博正文')+node('padding:42px 42px 20px',head+body()+node('font-size:40px;color:'+c.accent+';margin-top:20px',word('话题'))+gallery('',996,12))+stats+(count?node('height:23px;background:'+c.soft,'')+repliesTitle('精选评论　'+word('评论数'))+comments:'')
  }else if(id==='moments'){
   const blue=s.tint?c.accent:s.night?'#9cb1d1':'#576b95'
   const reacts=node('background:'+c.soft+';border-radius:18px', (v.赞过?row(icon('Heart',40)+word('赞过'),'font-size:37px;color:'+blue+';padding:21px 24px;border-bottom:'+line):'')+comments)
-  const main=node('flex:1;min-width:0',node('font-size:48px;color:'+blue,bold('署名'))+body()+gallery('',822,5)+node('color:'+blue+';font-size:36px',word('地点'))+spread(slim(word('时间'))+node('color:'+blue+';border-radius:10px;padding:0 22px;background:'+c.soft,icon('Ellipsis',48)),'margin:24px 0 32px')+reacts)
+  const main=node('flex:1;min-width:0',node('font-size:48px;color:'+blue,bold('署名'))+body()+gallery('',822,5)+node('color:'+blue+';font-size:36px',word('地点'))+spread(slim(word('时间'))+fill+slim(tools('MessageCircle','评论数',41))+node('color:'+blue+';border-radius:10px;padding:0 22px;background:'+c.soft,icon('Ellipsis',48)),'margin:24px 0 32px')+reacts)
   html=top('朋友圈',icon('Camera'))+row(image('头像',124,124,17)+main,'gap:32px;align-items:flex-start;padding:52px 51px')
  }else if(id==='x'){
   const author=row(avatar()+user(by,slim('@{{用户名}}'))+follow)
-  const actions=spread((on?tools('MessageCircle')+'<span style="margin-left:-14px">'+count+'</span>':'')+fill+tools('Repeat2','转发数')+fill+tools('Heart','点赞数')+fill+icon('Bookmark',48)+icon('Share',48),'margin-top:28px;padding:32px 0 34px;font-size:34px;color:'+c.muted+';border-top:'+line)
+  const actions=spread(tools('MessageCircle','评论数')+fill+tools('Repeat2','转发数')+fill+tools('Heart','点赞数')+fill+icon('Bookmark',48)+icon('Share',48),'margin-top:28px;padding:32px 0 34px;font-size:34px;color:'+c.muted+';border-top:'+line)
   html=top('帖子')+node('padding:42px 45px 0',author+body()+gallery('',990)+stats+actions)+comments+dock(['House','Search','Bell','Mail'])
  }else if(id==='ig'){
   const keys=Array.from({length:amount(s)},(_,i)=>'配图'+(i+1)).filter(has)
@@ -139,13 +139,13 @@ export function socialTemplate(s,has){
    const h=Math.round(w/proportion(s,'配图1')),n=Math.round(Math.min(w,h)*.44)
    hero=node('margin:auto;display:grid;place-items:center;width:'+w+'px;height:'+h+'px;background:linear-gradient(126deg,'+c.soft+','+c.bg+' 45%,'+c.line+')',image('配图1',n,n,0))
   }
-  const dots=paged?row([0,1].map(i=>node('width:18px;height:18px;border-radius:50%;background:'+(i===index?c.accent:c.line),'')).join(''),'position:absolute;left:50%;transform:translateX(-50%);gap:11px'):''
-  const bar=row(icon('Heart',65)+(on?icon('MessageCircle',62):'')+icon('Send',60)+dots+fill+icon('Bookmark',62),'position:relative;gap:32px;margin-bottom:24px')
+  const dots=paged?row([0,1].map(i=>node('width:18px;height:18px;border-radius:50%;background:'+(i===index?c.accent:c.line),'')).join(''),'justify-content:center;gap:11px;margin-bottom:17px'):''
+  const bar=dots+row(icon('Heart',65)+tools('MessageCircle','评论数',62)+icon('Send',60)+fill+icon('Bookmark',62),'position:relative;gap:32px;margin-bottom:24px')
   const caption=node('font-size:42px;line-height:1.5;margin:14px 0 21px',(v.正文?bold('署名')+'　':'')+'<span data-copy="">{{正文}}</span>')
-  const activity=node('padding:30px 40px 33px',bar+node('font-size:41px',bold('点赞数')+' 次赞')+caption+(count?slim('查看全部 '+count+' 条评论','margin-bottom:16px;font-size:38px'):'')+slim('{{时间}}','font-size:30px'))
+  const activity=node('padding:30px 40px 33px',bar+node('font-size:41px',bold('点赞数')+' 次赞')+caption+(count?slim('查看全部 '+word('评论数')+' 条评论','margin-bottom:16px;font-size:38px'):'')+slim('{{时间}}','font-size:30px'))
   html=nav+head+hero+activity+(count?node('border-top:'+line,comments):'')+dock(['House','Search','SquarePlus','Clapperboard','UserRound'])
  }else if(id==='threads'){
-  const toolsRow=row(tools('Heart','点赞数',56)+(on?row(icon('MessageCircle',53)+count):'')+tools('Repeat2','转发数',57)+icon('Send',51),'gap:42px;font-size:36px;padding:11px 0')
+  const toolsRow=row(tools('Heart','点赞数',56)+tools('MessageCircle','评论数',53)+tools('Repeat2','转发数',57)+icon('Send',51),'gap:42px;font-size:36px;padding:11px 0')
   const head=row(avatar('',104)+by+slim('{{时间}}')+fill+icon('Ellipsis',55))
   html=top('串文',icon('Ellipsis'))+node('padding:43px 44px 32px',head+body()+gallery('',992,36)+toolsRow+slim('{{浏览量}} 次浏览','margin-top:30px'))+(count?repliesTitle('热门回复')+comments:'')+(on?node('margin:24px 42px 40px;padding:27px 36px;border-radius:80px;background:'+c.soft,row(slim('回复 '+word('署名')+'…')+fill+icon('Camera',50)+icon('Image',47))):'')
  }else{
@@ -153,8 +153,8 @@ export function socialTemplate(s,has){
   const head=row(icon('ChevronLeft',68)+avatar('',97)+user(by,'')+followRed+icon('Share',56),'padding:26px 36px')
   const title=v.笔记标题?node('font-size:55px;line-height:1.35',word('笔记标题')):''
   const text=node('padding:40px 44px',title+body()+node('font-size:40px;color:'+(s.night?'#99b5db':'#38577d'),word('话题'))+slim('{{时间}}　{{地点}}','margin-top:29px'))
-  const bar=row((on?node('flex:1;padding:22px 36px;background:'+c.soft+';border-radius:70px;color:'+c.muted,icon('PenLine',37)+' 说点什么…'):fill)+tools('Heart','点赞数',60)+tools('Star','收藏数',58)+(on?row(icon('MessageCircle',57)+count):''),'padding:30px 40px;gap:33px;font-size:36px;border-top:'+line)
-  html=head+gallery('',1080,0)+text+(count?repliesTitle('共 '+count+' 条评论')+comments:'')+bar
+  const bar=row((on?node('flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:22px 36px;background:'+c.soft+';border-radius:70px;color:'+c.muted,icon('PenLine',37)+' 说点什么…'):fill)+tools('Heart','点赞数',60)+tools('Star','收藏数',58)+tools('MessageCircle','评论数',57),'padding:30px 40px;gap:33px;font-size:36px;border-top:'+line)
+  html=head+gallery('',1080,0)+text+(count?repliesTitle('共 '+word('评论数')+' 条评论')+comments:'')+bar
  }
  return [networks[id][0],c.bg,c.fg,node('font-size:40px;line-height:1.35',html)]
 }
