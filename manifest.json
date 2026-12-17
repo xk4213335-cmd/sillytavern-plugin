@@ -1,0 +1,12 @@
+{
+  "display_name": "Paperly 排版",
+  "loading_order": 110,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "Paperly",
+  "version": "1.1.0",
+  "homePage": "https://github.com/xk4213335-cmd/sillytavern-plugin",
+  "auto_update": false
+}

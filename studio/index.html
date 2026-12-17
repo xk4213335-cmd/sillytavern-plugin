@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data: blob:; connect-src 'self' blob: data:; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Paperly · 图文工作室</title>
+<link rel="icon" href="mark.png">
+<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="collage.css?v=17">
+<link rel="stylesheet" href="library.css?v=17">
+<link rel="stylesheet" href="studio.css?v=17">
+<link rel="stylesheet" href="atelier.css?v=17">
+<link rel="stylesheet" href="tavern.css?v=17">
+<body data-pane="home">
+<div id="room">
+ <header>
+  <div class="wordmark">Paperly<span>✦</span></div>
+  <div class="utilities">
+   <button id="sound" title="播放白噪音" aria-label="播放白噪音" aria-pressed="false"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></button>
+   <button id="theme" aria-label="界面主题" title="界面主题"><i data-lucide="moon"></i></button>
+   <button id="account"><img alt="" src="mark.png"><span>本机资料</span></button>
+  </div>
+ </header>
+ <nav class="studioNav" aria-label="工作区">
+  <button id="writePage" aria-pressed="true"><i data-lucide="text-align-start"></i>文字排版</button>
+  <button id="collagePage" aria-pressed="false"><i data-lucide="layout-grid"></i>照片拼图</button>
+  <button id="roomPage" aria-pressed="false"><i data-lucide="aperture"></i>照片暗房</button>
+  <button id="cast"><i data-lucide="users-round"></i>酒馆身份</button>
+ </nav>
+ <div id="collage" hidden>
+  <div class="mosaicBar">
+   <b>照片拼图</b><small id="photoCount">0 / 12</small>
+   <div class="grow"></div>
+
+   <button id="mClear" title="清空拼图" aria-label="清空拼图"><i data-lucide="trash-2"></i></button>
+  </div>
+  <div id="mDrop">
+   <button id="mEmpty">
+    <svg viewBox="0 0 144 108" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="8" y="8" width="75" height="91" rx="9"/><rect x="90" y="8" width="46" height="42" rx="8"/><rect x="90" y="57" width="46" height="42" rx="8"/><path d="M35 54h21M45.5 43v22" stroke-width="2" stroke-linecap="round"/><path d="M95 43l14-15 9 9 5-5 8 10"/><circle cx="121" cy="20" r="4"/><path d="M112 64q0 14-15 14 15 0 15 14 0-14 16-14-16 0-16-14Z"/></g></svg>
+    <span>选择照片</span><small>可多选或拖入 2–12 张照片</small>
+   </button>
+   <canvas hidden id="mPreview" aria-label="拼图预览，拖动照片调整取景"></canvas>
+   <div id="mBusy" hidden role="status"></div>
+  </div>
+  <div id="mEdit" hidden>
+   <div class="mEditBar"><span id="mIndex"></span><button id="mBefore">前移</button><button id="mAfter">后移</button><button id="mSwap">替换</button><button id="mRemove">移除</button></div>
+   <label class="mZoom">缩放<input type="range" min="1" max="5" step=".01" id="mZoom"><button id="mReset" type="button">重置</button></label>
+  </div>
+  <div class="mControls">
+   <div class="layouts">
+    <button data-layout="grid"><i data-lucide="layout-grid"></i>宫格</button>
+    <button data-layout="across"><i data-lucide="columns-2"></i>横拼</button>
+    <button data-layout="down"><i data-lucide="rows-2"></i>竖拼</button>
+    <button data-layout="feature"><i data-lucide="panels-right-bottom"></i>主图</button>
+   </div>
+   <div class="mGroup"><label>画布<select id="mRatio"><option value="auto">自适应</option><option>1:1</option><option>3:4</option><option>4:3</option><option>9:16</option><option>16:9</option><option>4:5</option></select></label>
+   <label>底色<input type="color" id="mColor" value="#ffffff"></label></div>
+   <div class="mRanges"><label>间距<input id="mGap" type="range" min="0" max="30"></label><label>外边距<input type="range" id="mMargin" min="0" max="60"></label><label>圆角<input type="range" id="mRound" min="0" max="110"></label></div>
+   <p id="mTip">退出页面前请导出。照片仅在当前浏览器处理。</p>
+  </div>
+  <input id="mFiles" type="file" accept="image/*,.heic,.heif,.avif,.webp" multiple hidden>
+  <div id="mDock"><button id="mAdd"><i data-lucide="image-plus"></i>添加照片</button><button id="mExport"><i data-lucide="download"></i>导出拼图</button></div>
+ </div>
+ <div id="darkroom" hidden>
+  <div class="darkBar"><h2>照片暗房</h2><div class="grow"></div><button hidden id="dPick">换照片</button><button hidden id="dClear" title="移除照片" aria-label="移除照片"><i data-lucide="trash-2"></i></button><button hidden id="dExport" class="primary">导出 PNG</button></div>
+  <div id="dEmpty">
+   <div class="iris"><i data-lucide="aperture"></i></div>
+   <h2>给照片调个色</h2>
+   <p>试试柔雾、冷银或默片，也可以调出自己的滤镜。</p>
+   <button id="dOpen" class="primary"><i data-lucide="image-plus"></i>选择一张照片</button>
+   <small>仅在本机处理 · 导出长边至多 3600 px</small>
+  </div>
+  <input id="dFile" type="file" accept="image/*,.heic,.heif" hidden>
+  <div id="dPhoto" hidden><canvas id="dPreview" aria-label="调色预览"></canvas><button id="dHold"><i data-lucide="columns-2"></i>按住对比</button></div>
+  <div id="dControls" hidden>
+   <div id="dLooks"></div>
+   <div class="darkBar"><button id="dReset">重置</button><div class="grow"></div><button hidden id="dManage">管理</button><button id="dSave"><i data-lucide="bookmark"></i>保存滤镜</button></div>
+   <div id="dSliders"></div>
+  </div>
+  <div id="dMsg" role="status"></div>
+ </div>
+ <article>
+  <div class="personal">
+   <button id="art" title="自定义工作室插图" aria-label="自定义工作室插图">
+    <img alt="" src="mark.png">
+    <span><i data-lucide="plus"></i></span>
+   </button>
+   <div class="salute"><i>Dear,</i> <span id="greeting">Guest</span></div>
+  </div>
+  <div class="sheet">
+   <div class="sheetbar">
+    <button class="mode" id="templateLink"><svg viewBox="0 0 24 24" width="15" fill="currentColor"><path d="M18.9 2H22l-7.2 8.3L23 22h-6.5l-5.1-7.3L5 22H2l8-9.1L2.3 2H9l4.6 6.5L18.9 2ZM7.7 4H5.9L17.6 20h1.8Z"/></svg><span>推特主页</span><i data-lucide="chevron-down"></i></button>
+    <div class="grow"></div>
+    <button id="typeface" title="字体库" aria-label="字体库">Aa</button>
+    <button id="undo" title="撤销" aria-label="撤销"><i data-lucide="undo-2"></i></button>
+    <button id="redo" title="重做" aria-label="重做"><i data-lucide="redo-2"></i></button>
+    <div class="sep"></div>
+    <button id="save" aria-label="隐私打码"><i data-lucide="shield-check"></i><span>打码</span></button>
+   </div>
+   <div class="paper">
+    <div class="paperTitle"><button id="rename">未命名作品 <i data-lucide="pencil"></i></button><button id="inputSize" title="正文输入字号">输入字号</button></div>
+    <div id="writingBox" class="entryBox"><textarea id="writing" placeholder="写下你想分享的文字…" aria-label="直接编辑正文"></textarea></div>
+   </div>
+   <div class="sheetbase">
+    <button id="author" title="编辑作品资料"><img src="mark.png" alt=""><span></span><i data-lucide="chevron-right"></i></button>
+    <div class="grow"></div>
+    <span id="status"></span><span id="letters"></span>
+    <button id="expand" title="展开编辑" aria-label="展开编辑"><i data-lucide="maximize-2"></i></button>
+   </div>
+  </div>
+ </article>
+</div>
+<div id="veil"></div>
+<main>
+<aside id="left"><div class="sheet-title">素材 / Assets<button class="close-sheet" aria-label="关闭"><i data-lucide="x"></i></button></div>
+ <h2>排版模板<small>TEMPLATE</small></h2>
+ <button id="templates"><span id="badge"></span><span class="grow" id="templateName"></span><i data-lucide="chevrons-up-down"></i></button>
+ <button id="upload"><i data-lucide="plus"></i>导入 HTML 模板</button>
+ <div id="appearance"></div><div id="media"></div>
+</aside>
+<section><div class="sheet-title">成图预览 <div class="grow"></div><button id="previewColor" aria-label="从图片取色" title="从图片取色"><i data-lucide="pipette"></i></button><button id="previewImages" title="编辑配图">配图</button><button id="previewReplies" title="编辑评论">评论</button><button id="modeToggle" title="切换成图日夜模式"></button><button class="close-sheet" aria-label="关闭"><i data-lucide="x"></i></button></div>
+ <div id="stage"><div id="frame"><div id="proof"><img draggable="false" id="poster" alt="作品实时预览"><div id="overlays"></div></div></div></div>
+ <button id="overflow" hidden>内容超出画布 · 切换长图 <i data-lucide="arrow-down"></i></button>
+ <div class="tools"><button id="ratio"><i data-lucide="proportions"></i><span>3 : 4</span><i data-lucide="chevron-down"></i></button><div class="sep"></div><button id="less" title="缩小"><i data-lucide="minus"></i></button><output></output><button id="more" title="放大"><i data-lucide="plus"></i></button><div class="sep"></div><button id="fit" title="适应画布"><i data-lucide="maximize"></i></button></div>
+</section>
+<aside id="right"><div class="sheet-title">编辑 / Edit<button class="close-sheet" aria-label="关闭"><i data-lucide="x"></i></button></div>
+ <div id="tabs"><button class="selected"><i data-lucide="text-align-start"></i>内容</button><button><i data-lucide="sliders-horizontal"></i>样式</button><button id="replyTab"><i data-lucide="message-circle"></i>评论</button></div>
+ <div id="fields"></div>
+</aside>
+</main>
+<footer>
+ <button data-nav="0"><i data-lucide="images"></i>素材</button>
+ <button data-nav="2"><i data-lucide="sliders-horizontal"></i>编辑</button>
+ <button id="size" title="画布比例"><i data-lucide="proportions"></i><span>自适应</span></button>
+ <button data-nav="1"><i data-lucide="eye"></i>预览</button>
+ <button id="download"><i data-lucide="download"></i>导出</button>
+</footer>
+<div id="fontProgress" hidden><span role="status"></span><button id="fontRetry" hidden>重试</button><button id="fontCancel">取消</button></div>
+<dialog></dialog><div id="toast" role="status" hidden></div>
+<input id="photoPicker" hidden type="file" accept="image/*,.heif,.heic,.avif,.webp">
+<script src="purify.js"></script><script src="lucide.js"></script><script type="module" src="editor.js?v=17"></script>
+</html>
