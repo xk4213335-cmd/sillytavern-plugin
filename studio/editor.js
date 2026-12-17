@@ -2,16 +2,16 @@ import {redact} from './privacy.js'
 import {cropChoices,flexible,editionRatio,ratioLabel,parseRatio} from './aspects.js?v=16'
 import {positionProof,positionPhoto,svgURL,entrySize} from './geometry.js?v=16'
 import {layered,backdrop,paintGlass} from './glass.js?v=16'
-import {applyFields,fieldStyle,changeStyle,familyOf,requests,forgetFont} from './typography.js?v=16'
+import {applyFields,fieldStyle,changeStyle,familyOf,requests,forgetFont} from './typography.js?v=18'
 
 import {setupRoom} from './darkroom.js?v=16'
 import {paper,inserted,shapes,positions,mask,clip,artKeys,config,place,nextArt,restore,canComment,commentsOn,toggleReplies,typeStyle} from './paper.js?v=16'
 import {editions,edition,extra,seeds,isChat,chatIds,lineKey} from './editions.js?v=16'
 import {swatches,mix,readable,lum} from './colors.js?v=16'
-import {fontStorage} from './local-fonts.js?v=16'
+import {fontStorage} from './local-fonts.js?v=18'
 
 import {setupCollage} from './collage.js?v=17'
-import {fonts,findFont,prepare,available,release,retain,stopWorker} from './fonts.js?v=16'
+import {fonts,findFont,prepare,available,release,retain,stopWorker} from './fonts.js?v=18'
 import {networks,post,builtin,replies,prefix,amount,ratiosForPhotos,setting,proportion,isArt,isHead,defaults,badge,palette,profileTemplate,socialTemplate} from './social.js?v=16'
 import {load,readPhoto,cropEditor,cropRect} from './crop.js?v=16'
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
@@ -1394,7 +1394,7 @@ function updateFont(){
  failedFont=needed[0][0]
  $('#fontRetry').hidden=true
  $('#fontCancel').textContent='取消'
- box.hidden=!!available(failedFont,'')
+ box.hidden=false
  label.textContent='正在加载 '+findFont(failedFont).name
  fontTimer=setTimeout(async()=>{
   for(const [id,text] of needed){
@@ -1410,14 +1410,14 @@ function updateFont(){
      if(ticket===pendingFont)label.textContent=f.name+' · '+progress+'%'
     })
    }catch(e){
-    if(ticket!==pendingFont||e.name==='AbortError')return
+    if(ticket!==pendingFont)return
     stopWorker();label.textContent=f.name+' 加载失败'
     $('#fontRetry').hidden=false;$('#fontCancel').textContent='用系统字体'
     box.hidden=false;return
    }
   }
   if(ticket===pendingFont)preview()
- },box.hidden?140:15)
+ },available(failedFont,'')?140:15)
 }
 $('#fontRetry').onclick=preview
 $('#fontCancel').onclick=()=>{remember();forgetFont(state,failedFont);refresh()}
@@ -1436,6 +1436,7 @@ function fontMenu(target=''){
  modal(target?'字体 · '+escape(target):'字体库',`
  <div id="fontGroups">${groups.map(g=>'<button>'+g+'</button>').join('')}</div>
  <button id="loadTTF">${icon('file-up')}导入 TTF 字体 <small>仅保存在本机</small></button>
+ <small class="onlineHint">在线字体按需加载 · 离线可用系统字体或导入 TTF</small>
  <div id="fontMsg" role="status"></div><div id="fontList"></div>
  ${weightPicker()}
  <div class="fontBottom">
@@ -1479,7 +1480,7 @@ function fontMenu(target=''){
    const row=document.createElement('button')
    row.dataset.font=f.id
    row.setAttribute('aria-pressed',chosen()===f.id)
-   row.innerHTML='<span class="fontName">'+escape(f.name)+'<small>'+f.note+'</small></span>'+sample(f)+'<i></i>'
+   row.innerHTML='<span class="fontName">'+escape(f.name)+'<small>'+(f.online?(f.zeo?'ZeoSeven · ':'Fontsource · '):'')+f.note+'</small></span>'+sample(f)+'<i></i>'
    row.onclick=()=>use(f)
    if(f.file){
     const wrap=document.createElement('div')

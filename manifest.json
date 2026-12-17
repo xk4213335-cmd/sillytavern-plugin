@@ -6,7 +6,7 @@
   "js": "index.js",
   "css": "style.css",
   "author": "Paperly",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "homePage": "https://github.com/xk4213335-cmd/sillytavern-plugin",
   "auto_update": false
 }

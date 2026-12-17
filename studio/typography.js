@@ -1,4 +1,4 @@
-import {available,findFont} from './fonts.js?v=16'
+import {available,findFont} from './fonts.js?v=18'
 export function fieldStyle(s,k){return s.styles?.[s.id+':'+k]||{}}
 export function changeStyle(s,k,patch){
  const id=s.id+':'+k

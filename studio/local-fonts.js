@@ -1,10 +1,15 @@
 import {localID} from './ids.js'
-import {fonts} from './fonts.js?v=16'
+import {fonts} from './fonts.js?v=18'
 const prefix='file-'
 export async function fontStorage(read,write,scope){
  const store='my-type:'+scope
  let entries=(await read(store))||[]
- const register=entry=>fonts.unshift({...entry,token:entry.id,group:'导入',note:'本机 TTF',bytes:entry.file.size})
+ // Some WebKit databases reject File objects. Keep reading existing records
+ // and support an ArrayBuffer fallback without storing two copies of a font.
+ const register=({file,data,id,name})=>{
+  file??=new Blob([data],{type:'font/ttf'})
+  fonts.unshift({file,id,name,token:id,group:'导入',note:'本机 TTF',bytes:file.size})
+ }
  entries.forEach(register)
  return {
   async add(file){
@@ -17,8 +22,12 @@ export async function fontStorage(read,write,scope){
    const id=digest?prefix+[...new Uint8Array(digest)].slice(0,12).map(n=>n.toString(16).padStart(2,'0')).join(''):prefix+localID()
    if(entries.some(e=>e.id===id))return id
    await new FontFace('PaperlyCheck',data).load().catch(()=>{throw Error('浏览器无法读取该字体')})
-   const entry={name:file.name.slice(0,-4),id,file}
-   await write(store,[...entries,entry])
+   let entry={name:file.name.slice(0,-4),id,file}
+   try{await write(store,[...entries,entry])}
+   catch{
+    entry={name:entry.name,id,data}
+    await write(store,[...entries,entry])
+   }
    entries.push(entry)
    register(entry)
    return id

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data: blob:; connect-src 'self' blob: data:; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data: blob:; connect-src 'self' blob: data: https://fontsapi.zeoseven.com https://cdn.jsdelivr.net/npm/@fontsource/shippori-mincho@5.3.1/ https://cdn.jsdelivr.net/npm/@fontsource/zcool-qingke-huangyou@5.3.0/; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Paperly · 图文工作室</title>
 <link rel="icon" href="mark.png">
 <link rel="stylesheet" href="style.css?v=17">
@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="library.css?v=17">
 <link rel="stylesheet" href="studio.css?v=17">
 <link rel="stylesheet" href="atelier.css?v=17">
-<link rel="stylesheet" href="tavern.css?v=17">
+<link rel="stylesheet" href="tavern.css?v=18">
 <body data-pane="home">
 <div id="room">
  <header>
@@ -138,5 +138,5 @@
 <div id="fontProgress" hidden><span role="status"></span><button id="fontRetry" hidden>重试</button><button id="fontCancel">取消</button></div>
 <dialog></dialog><div id="toast" role="status" hidden></div>
 <input id="photoPicker" hidden type="file" accept="image/*,.heif,.heic,.avif,.webp">
-<script src="purify.js"></script><script src="lucide.js"></script><script type="module" src="editor.js?v=17"></script>
+<script src="purify.js"></script><script src="lucide.js"></script><script type="module" src="editor.js?v=18"></script>
 </html>

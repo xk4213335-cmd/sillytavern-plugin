@@ -1,5 +1,6 @@
-import {catalog} from './font-catalog.js'
-export const fonts=[...catalog,...[
+import {catalog} from './font-catalog.js?v=18'
+import {webFont} from './web-fonts.js?v=18'
+export const fonts=[...catalog.map(f=>({...f,token:f.id,online:true})),...[
  ['sans-serif','系统黑体'],['serif','系统衬线'],['monospace','等宽字体']
 ].map(([id,name])=>({id,name,group:'系统',note:'跟随设备'}))]
 export const findFont=id=>fonts.find(f=>f.id===id)||fonts.find(f=>f.id==='sans-serif')
@@ -10,7 +11,9 @@ export function release(){stopWorker();retain(new Map())}
 export function retain(ids){
  if(source&&!ids.has(source))stopWorker()
  for(const [id,face] of faces)if(!ids.has(id)){
-  document.fonts.delete(face.main);face.doc.fonts.delete(face.ruler);faces.delete(id)
+  if(face.clear)face.clear()
+  else{document.fonts.delete(face.main);face.doc.fonts.delete(face.ruler)}
+  faces.delete(id)
  }
 }
 export function stopWorker(){
@@ -30,7 +33,7 @@ function dataURL(buffer){
 function connect(font){
  stopWorker()
  source=font.id
- worker=new Worker('font-worker.js?v=13')
+ worker=new Worker('font-worker.js?v=18')
  worker.onerror=()=>job?.reject(Error())
  worker.onmessage=async({data})=>{
   const pending=job
@@ -60,13 +63,17 @@ function connect(font){
 }
 export function available(id,text){
  const loaded=faces.get(id)
- if(!loaded||loaded.id!==id)return
+ if(!loaded?.chars)return
  for(const c of text)if(!loaded.chars.has(c))return
  return loaded
 }
 export function prepare(font,text,doc,progress){
  const active=available(font.id,text)
  if(active)return Promise.resolve(active)
+ if(font.online){
+  if(!faces.has(font.id))faces.set(font.id,webFont(font,doc,'PaperlyWeb'+(++seq)))
+  return faces.get(font.id).prepare(text,progress)
+ }
  if(source!==font.id)connect(font)
  const loaded=faces.get(font.id)
  const chars=new Set((loaded?.id===font.id&&loaded.chars.size<1800?[...loaded.chars].join(''):'')+text+' 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz，。！？“”「」…—、（）\n')

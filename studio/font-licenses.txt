@@ -1,3 +1,35 @@
+Paperly 1.2 · 在线字库
+
+使用前请查阅各字体作者的许可，尤其是商业出版、修改与再分发限制。
+以下链接可查看对应的字体资料及授权说明。字库样张为排版示例。
+
+京华老宋体　https://fonts.zeoseven.com/items/309/
+汇文明朝体　https://fonts.zeoseven.com/items/437/
+Shippori 明朝　https://fontsource.org/fonts/shippori-mincho
+汇文仿宋　https://fonts.zeoseven.com/items/440/
+思源宋体　https://fonts.zeoseven.com/items/285/
+霞鹜致宋　https://fonts.zeoseven.com/items/14/
+朝华标题 A　https://fonts.zeoseven.com/items/2101/
+站酷小薇体　https://fonts.zeoseven.com/items/265/
+霞鹜文楷　https://fonts.zeoseven.com/items/292/
+马善政楷书　https://fonts.zeoseven.com/items/31/
+汇文正楷　https://fonts.zeoseven.com/items/438/
+寒蝉正楷　https://fonts.zeoseven.com/items/5/
+志莽行书　https://fonts.zeoseven.com/items/72/
+汇文港黑　https://fonts.zeoseven.com/items/439/
+站酷庆科黄油体　https://fonts.zeoseven.com/items/264/
+龙藏体　https://fonts.zeoseven.com/items/249/
+流江毛草　https://fonts.zeoseven.com/items/82/
+站酷快乐体　https://fonts.zeoseven.com/items/47/
+
+站酷庆科黄油体备用来源　https://fontsource.org/fonts/zcool-qingke-huangyou
+思源宋体（Noto Serif CJK SC）　https://github.com/notofonts/noto-cjk/blob/main/Serif/LICENSE
+霞鹜致宋 CL　https://opensource.org/licenses/IPA/
+寒蝉正楷　Copyright (c) 2018-2022 ChillType.
+汇文正楷与其他汇文系列授权见下文。
+
+----------------------
+
 Paperly 字体来源与许可
 
 京华老宋体、汇文明朝体、汇文仿宋、朝华标题 A、汇文港黑
@@ -728,7 +760,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
-刘建毛草
+流江毛草
 https://github.com/google/fonts/tree/main/ofl/liujianmaocao
 Copyright 2018 The Liu Jian Mao Cao Project Authors (https://www.github.com/googlefonts/liujianmaocao)
 
