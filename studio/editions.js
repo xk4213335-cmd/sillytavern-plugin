@@ -1,6 +1,6 @@
-import {screens,screenSeeds,composeScreen} from './screens.js?v=19'
+import {screens,screenSeeds,composeScreen} from './screens.js?v=20'
 import {screen as interfacePage} from './interfaces.js?v=16'
-import {editionRatio} from './aspects.js?v=16'
+import {editionRatio} from './aspects.js?v=20'
 import {lounge,loungeSeeds,loungePage} from './lounge.js?v=16'
 import {issues,issueColors,issueSeeds,composeIssue} from './issues.js?v=16'
 import {collection,moreSeeds,paperColors,composeEdition} from './collection.js?v=16'

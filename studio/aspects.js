@@ -6,7 +6,7 @@ export function parseRatio(label){
  return !rest.length&&x>0&&y>0&&r>=.1&&r<=10?r:0
 }
 export function flexible(id,k){
- return typeof k==='string'&&!['背景图','唱片'].includes(k)&&!k.endsWith('头像')&&id!=='music'
+ return typeof k==='string'&&!['背景图','唱片','黑胶唱片'].includes(k)&&!k.endsWith('头像')&&id!=='music'
 }
 export function editionRatio(s,k){
  const key=(k.startsWith('消息图片')?'chats':s.id)+':'+k

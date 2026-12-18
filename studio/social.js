@@ -1,6 +1,6 @@
-import {presets,parseRatio} from './aspects.js?v=16'
+import {presets,parseRatio} from './aspects.js?v=20'
 import {commentsOn} from './paper.js?v=16'
-import {editions,extra,inkPaper} from './editions.js?v=19'
+import {editions,extra,inkPaper} from './editions.js?v=20'
 import {colors,lum,mix,readable} from './colors.js?v=16'
 // Built-ins have string IDs, leaving existing numbered HTML projects intact.
 export const networks = {

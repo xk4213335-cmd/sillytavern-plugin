@@ -1,6 +1,6 @@
 import { readRoles } from './roles.js';
 // Native SillyTavern UI extension. The editor is loaded only on explicit open.
-const studioURL = new URL('./studio/index.html?v=1.3.0', import.meta.url);
+const studioURL = new URL('./studio/index.html?v=1.4.0', import.meta.url);
 const host = document.body;
 const make = (tag, attrs = {}, label) => {
     const node = document.createElement(tag);
@@ -37,11 +37,11 @@ async function install() {
         schedule();
     }
     const pop = make('button', { id: 'paperly-st-open', type: 'button', 'aria-label': 'Paperly 排版' });
-    pop.innerHTML = `<svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <path d="M15.4 18C7 18 3 12 2.7 4.2 10.9 5.6 15.3 10.7 15.4 18ZM16.6 18c9 0 12.2-6 12.7-13.8C21 6.1 16.7 10.7 16.6 18ZM15.1 18.6C9 17.4 4 23 6.3 27.2c4 1 7.6-2.5 8.8-8.6ZM16.9 18.6c6.1-1.2 11.1 4.4 8.8 8.6-4 1-7.6-2.5-8.8-8.6Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
-        <path d="m16 1 .9 3L20 5l-3.1.9L16 9l-1-3.1L12 5l3-1Z" fill="currentColor"/>
-        <path d="M4 6l12 12L28 6M7 26l9-8 9 8" stroke="currentColor" opacity=".55"/>
-    </svg><span>Paperly</span><small>排版</small>`;
+    pop.title = 'Paperly 排版';
+    pop.innerHTML = `<svg width="27" height="27" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true">
+        <path fill-rule="evenodd" d="M17.8 21C9 19.6 2.6 14.9 3.1 4.8c8.2 1.3 14 8.2 14.7 16.2Zm-2.5-2.4C11.1 10.1 8.5 8.5 5.9 7.4c1 5.6 4.2 9 9.4 11.2Zm3-1C21 10.7 24 9.2 33.4 7.7c-.9 7.6-5 12.2-15.2 13.5l.1-3.6Zm2.1 1.4c6.9-2 9.1-6 10.1-8.6-4.9 1.4-8.2 4.2-10.1 8.6ZM17.6 22C16 29 12 32.6 7.5 31.1 4.4 25.7 8.1 21 17.6 22Zm1.1 0C25 20.8 32 25.5 28 31c-4.5 1-8.4-3.1-9.3-9Z"/>
+        <path d="M22 1c.6 3.9 1.1 4.6 4.9 5.2-3.8.5-4.3 1.1-4.9 5.1-.5-4-1.1-4.6-5-5.1C20.9 5.6 21.5 4.9 22 1Z"/>
+    </svg>`;
     pop.hidden = true;
     const shell = make('dialog', { id: 'paperly-st-shell', 'aria-label': 'Paperly 排版工作室' });
     const back = make('button', { type: 'button', 'aria-label': '关闭 Paperly，返回聊天' }, '‹  返回酒馆');
@@ -124,6 +124,14 @@ async function install() {
         if (!source || !source.isConnected || message(range.endContainer) !== source) return;
         return { sel, range, source };
     }
+    const scheme = window.matchMedia('(prefers-color-scheme: dark)');
+    // Prefer the current chat theme even when it differs from the device theme.
+    function darkChat(source) {
+        const rgb = getComputedStyle(source).color.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        if (!rgb) return scheme.matches;
+        const lightness = .2126 * rgb[1] + .7152 * rgb[2] + .0722 * rgb[3];
+        return lightness > 150 || (lightness >= 110 && scheme.matches);
+    }
     let raf = 0;
     function place() {
         raf = 0;
@@ -140,8 +148,7 @@ async function install() {
         const last = rects.reduce((a,b) => a.bottom > b.bottom ? a : b);
         const minY = Math.max(y,chat.top) + 7, maxY = Math.min(bottom,chat.bottom) - 7;
         if (last.bottom <= minY || first.top >= maxY) { pop.hidden = true; return; }
-        const rgb = getComputedStyle(current.source).color.match(/[0-9.]+/g)?.map(Number);
-        pop.classList.toggle('paperly-ink', !!rgb && .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2] > 150);
+        pop.classList.toggle('paperly-ink', darkChat(current.source));
         pop.hidden = false;
         const w = pop.offsetWidth, h = pop.offsetHeight;
         const up = first.top - minY - h, down = maxY - last.bottom - h;
@@ -154,6 +161,11 @@ async function install() {
     }
     function schedule() {
         if (!raf && (!pop.hidden || selection())) raf = requestAnimationFrame(place);
+    }
+    scheme.addEventListener?.('change', schedule);
+    const themeChanges = new MutationObserver(() => { if (!pop.hidden) schedule(); });
+    for (const el of [document.documentElement, host, document.getElementById('chat')]) {
+        if (el) themeChanges.observe(el, { attributes: true, attributeFilter: ['style','class','data-theme'] });
     }
     document.addEventListener('selectionchange', schedule);
     document.addEventListener('scroll', schedule, { capture: true, passive: true });

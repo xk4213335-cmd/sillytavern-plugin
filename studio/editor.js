@@ -1,18 +1,19 @@
+import {originalPhoto,screenPhoto} from './screen-art.js?v=20'
 import {redact} from './privacy.js'
-import {cropChoices,flexible,editionRatio,ratioLabel,parseRatio} from './aspects.js?v=16'
+import {cropChoices,flexible,editionRatio,ratioLabel,parseRatio} from './aspects.js?v=20'
 import {positionProof,positionPhoto,svgURL,entrySize} from './geometry.js?v=16'
 import {layered,backdrop,paintGlass} from './glass.js?v=16'
 import {applyFields,fieldStyle,changeStyle,familyOf,requests,forgetFont} from './typography.js?v=18'
 
 import {setupRoom} from './darkroom.js?v=16'
 import {paper,inserted,shapes,positions,mask,clip,artKeys,config,place,nextArt,restore,canComment,commentsOn,toggleReplies,typeStyle} from './paper.js?v=16'
-import {editions,edition,extra,seeds,isChat,chatIds,lineKey} from './editions.js?v=19'
+import {editions,edition,extra,seeds,isChat,chatIds,lineKey} from './editions.js?v=20'
 import {swatches,mix,readable,lum} from './colors.js?v=16'
 import {fontStorage} from './local-fonts.js?v=18'
 
 import {setupCollage} from './collage.js?v=17'
 import {fonts,findFont,prepare,available,release,retain,stopWorker} from './fonts.js?v=18'
-import {networks,post,builtin,replies,prefix,amount,ratiosForPhotos,setting,proportion,isArt,isHead,defaults,badge,palette,profileTemplate,socialTemplate} from './social.js?v=19'
+import {networks,post,builtin,replies,prefix,amount,ratiosForPhotos,setting,proportion,isArt,isHead,defaults,badge,palette,profileTemplate,socialTemplate} from './social.js?v=20'
 import {load,readPhoto,cropEditor,cropRect} from './crop.js?v=16'
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const icon=name=>'<i data-lucide="'+name+'"></i>', icons=()=>lucide.createIcons()
@@ -121,7 +122,7 @@ const picture=k=>slots(current()[3]).has(k)
 // Keep identically named slots in different templates independent.
 const slotKey=(s,k)=>(post(s)?'post':isChat(s)&&k!=='背景图'?'chats':s.id)+':'+k
 const photo=(s,k)=>s.pics[slotKey(s,k)]
-const src=(s,k)=>photo(s,k)?.url||roleAvatar(s,k)||(builtin(s)?(k==='头像'?(owner().avatar||logo):isHead(k)||s.id==='ig'&&k==='配图1'?logo:k==='封面图'?(s.night?nightCover:cover):''):'')
+const src=(s,k)=>photo(s,k)?.url||roleAvatar(s,k)||screenPhoto(s.id,k)||(builtin(s)?(k==='头像'?(owner().avatar||logo):isHead(k)||s.id==='ig'&&k==='配图1'?logo:k==='封面图'?(s.night?nightCover:cover):''):'')
 // Use the same 1080px layout and typography for measurement, preview and export.
 // The measuring document cannot run template scripts or load external resources.
 const ruler=document.createElement('iframe')
@@ -172,7 +173,7 @@ function render(s){
  const images=[...page.querySelectorAll('img')].map((img,i)=>{
   const {width,height,left,top}=img.getBoundingClientRect()
   const key=profile?img.dataset.photo:[...pics][i]
-  const round=isHead(key)&&s.id!=='wx'&&!(s.id==='moments'&&key==='头像'),pad=s.id===0&&round?9:0
+  const round=key==='黑胶唱片'||isHead(key)&&s.id!=='wx'&&!(s.id==='moments'&&key==='头像'),pad=s.id===0&&round?9:0
   const points=mask(img.dataset.shape)
   const radius=round?width/2:img.dataset.shape==='rounded'?Math.min(width,height)*.15:Number(img.dataset.radius||0)
   const crop=(post(s)&&isArt(key)||paper(s)&&inserted(key))?cropRect(photo(s,key),width/height):null
@@ -458,11 +459,11 @@ photoInput.onchange=()=>{
  const f=photoInput.files[0]
  if(f)openPhoto(photoTarget,f)
 }
-async function openPhoto(k,file){
+async function openPhoto(k,file,cropOriginal=false){
  const personal=k===avatarTarget||k===artTarget
  const existing=personal?null:photo(state,k),id=state.id
  const label=personal?(k===avatarTarget?'账号头像':'工作室插图'):k
- if(!file&&(!src(state,k)||id==='ig'&&isArt(k)&&!existing))return choosePhoto(k)
+ if(!file&&(!src(state,k)||!existing&&(originalPhoto(id,k)&&!cropOriginal||id==='ig'&&isArt(k))))return choosePhoto(k)
  const token=++request
  modal('正在读取照片','<div class="loading"></div>')
  let timeout
@@ -480,7 +481,7 @@ async function openPhoto(k,file){
   <div class="pair"><button class="border" id="change">更换照片</button><button class="primary" id="apply">确认裁剪</button></div>`)
   dialog.className='crop'
   const bounds=layout.images.find(r=>r.key===k)
-  const circle=personal||isHead(k)&&state.id!=='wx'&&!(state.id==='moments'&&k==='头像')
+  const circle=personal||k==='黑胶唱片'||isHead(k)&&state.id!=='wx'&&!(state.id==='moments'&&k==='头像')
   const insert=paper(state)&&inserted(k)
   const natural=data.img.naturalWidth/data.img.naturalHeight
   const opts=insert?config(state,k):null
@@ -500,6 +501,7 @@ async function openPhoto(k,file){
    apply:(url,position)=>{
     if(personal){updateIdentity(k===avatarTarget?'avatar':'art',url);return}
     remember()
+    if(originalPhoto(id,k))state.hiddenArt={...state.hiddenArt,[slotKey(state,k)]:false}
     if(insert){
      const ratio=locked?opts.ratio||natural:selection().ratio
      place(state,k,{ratio})
@@ -563,7 +565,9 @@ function media(){
  for(const k of images){
   if(k==='留言头像'&&!commentsOn(state))continue
   const url=src(state,k),item=photo(state,k)
-  const circle=isHead(k)
+  const preset=originalPhoto(state.id,k)
+  const slot=slotKey(state,k),hidden=state.hiddenArt?.[slot]
+  const circle=isHead(k)||k==='黑胶唱片'
   const el=document.createElement('div')
   el.className='asset-block'+(circle?' avatar-asset':'')
   el.innerHTML=`<div class="asset-head">${escape(k)}<small>${circle?'1 : 1':state.id===0&&k==='封面图'?'1080 × 365':''}</small></div>
@@ -577,19 +581,28 @@ function media(){
     const shortcut=document.createElement('button')
     shortcut.className='recrop'
     shortcut.textContent=(item?.label||ratioLabel(ratio))+' · 调整比例'
-    shortcut.onclick=()=>openPhoto(k)
+    shortcut.onclick=()=>openPhoto(k,null,true)
     el.querySelector('small').replaceChildren(shortcut)
    }
   }
   el.querySelector('.asset').onclick=()=>openPhoto(k)
   el.querySelector('.replace').onclick=()=>choosePhoto(k)
-  if(url)el.querySelector('.edit').onclick=()=>openPhoto(k)
+  const tools=document.createElement('div')
+  tools.style.cssText='display:flex;justify-content:flex-end;gap:18px'
+  if(preset){
+   const hide=document.createElement('button')
+   hide.className='restore';hide.textContent=hidden?'显示图片':'隐藏图片'
+   hide.onclick=()=>{remember();state.hiddenArt={...state.hiddenArt,[slot]:!hidden};refresh()}
+   hide.style.marginLeft='0';tools.append(hide)
+  }
+  if(url)el.querySelector('.edit').onclick=()=>openPhoto(k,null,true)
   if(item){
    const reset=document.createElement('button')
-   reset.textContent=state.id?'移除图片':'恢复默认';reset.className='restore'
-   reset.onclick=()=>{remember();delete state.pics[slotKey(state,k)];preview();media()}
-   el.append(reset)
+   reset.textContent=state.id&&!preset?'移除图片':'恢复默认';reset.className='restore'
+   reset.onclick=()=>{remember();delete state.pics[slot];state.hiddenArt={...state.hiddenArt,[slot]:false};refresh()}
+   reset.style.marginLeft='0';tools.append(reset)
   }
+  if(tools.childElementCount)el.append(tools)
   area.append(el)
  }
  icons()
@@ -741,7 +754,7 @@ function editionFields(){
   if(k==='精选评论')continue
   if(state.id==='icity'&&k==='第二条昵称')sectionTitle('第二条日记（选填）','02')
   const label={第二条正文:'第二条正文（填写后显示双楼层）',日记名:'日记名（留空用署名）',関連記事:'相关新闻',曲目:'曲目（每行一首）',标题:'标题（可留空）',章节:'章节名（可留空）'}[k]||k
-  control(label,k,v,/正文|标题|曲目|译文|补记|摘要|来源/.test(k)?'area':'text')
+  control(label,k,v,/正文|标题|曲目|译文|补记|摘要|来源|听众留言/.test(k)?'area':'text')
  }
  if(paper(state)||Object.keys(def[5]).length)add('<button class="assetJump">'+icon('images')+' 编辑图片</button>').onclick=()=>$('#previewImages').click()
 }
@@ -1071,6 +1084,7 @@ function identities(s){
  const list=isChat(s)?
   [['自己','头像',[],'user'],['对方','对方头像',['对方昵称'],'char']]:
   [['作者','头像',['署名','用户名'],s.speaker||'char']]
+ if(s.id==='onair')list.push(['听众','对方头像',['听众昵称'],other])
  if(s.id==='icity')list.push(['第二条日记','对方头像',['第二条昵称','第二条账号'],other])
  if(s.id==='youtube')list.push(['精选评论','留言头像',[],other])
  if(post(s))replies(s).forEach((id,i)=>{
