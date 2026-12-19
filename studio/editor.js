@@ -1,19 +1,21 @@
+import {discussion,setReplies} from './discussions.js?v=21'
+import {paperLayer,leafPreview,printLeaf,indentParagraphs} from './leaf.js?v=21'
 import {originalPhoto,screenPhoto} from './screen-art.js?v=20'
 import {redact} from './privacy.js'
 import {cropChoices,flexible,editionRatio,ratioLabel,parseRatio} from './aspects.js?v=20'
-import {positionProof,positionPhoto,svgURL,entrySize} from './geometry.js?v=16'
+import {positionProof,positionPhoto,svgURL,entrySize} from './geometry.js?v=21'
 import {layered,backdrop,paintGlass} from './glass.js?v=16'
 import {applyFields,fieldStyle,changeStyle,familyOf,requests,forgetFont} from './typography.js?v=18'
 
 import {setupRoom} from './darkroom.js?v=16'
-import {paper,inserted,shapes,positions,mask,clip,artKeys,config,place,nextArt,restore,canComment,commentsOn,toggleReplies,typeStyle} from './paper.js?v=16'
-import {editions,edition,extra,seeds,isChat,chatIds,lineKey} from './editions.js?v=20'
+import {paper,inserted,shapes,positions,mask,clip,artKeys,config,place,nextArt,restore,canComment,commentsOn,toggleReplies,typeStyle} from './paper.js?v=21'
+import {editions,edition,extra,seeds,isChat,chatIds,lineKey} from './editions.js?v=21'
 import {swatches,mix,readable,lum} from './colors.js?v=16'
 import {fontStorage} from './local-fonts.js?v=18'
 
 import {setupCollage} from './collage.js?v=17'
 import {fonts,findFont,prepare,available,release,retain,stopWorker} from './fonts.js?v=18'
-import {networks,post,builtin,replies,prefix,amount,ratiosForPhotos,setting,proportion,isArt,isHead,defaults,badge,palette,profileTemplate,socialTemplate} from './social.js?v=20'
+import {networks,post,builtin,replies,prefix,amount,ratiosForPhotos,setting,proportion,isArt,isHead,defaults,badge,palette,profileTemplate,socialTemplate} from './social.js?v=21'
 import {load,readPhoto,cropEditor,cropRect} from './crop.js?v=16'
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const icon=name=>'<i data-lucide="'+name+'"></i>', icons=()=>lucide.createIcons()
@@ -154,6 +156,7 @@ function render(s){
  const display=canComment(s)&&!String(s.values.评论数??'').trim()
   ?{...s,values:{...s.values,评论数:String(total)}}:s
  applyFields(t.content,display,pics,k=>profile?'':outputImage(k))
+ if(s.id==='leaf')indentParagraphs(t.content)
  const hits=redact(t.content,maskWords(),privacy.mode,s.night)
  $('#save').classList.toggle('active',!!masked())
  const markup=[...t.content.childNodes].filter(n=>n.nodeType!==3||n.textContent.trim()).map(n=>xml.serializeToString(n)).join('')
@@ -162,7 +165,7 @@ function render(s){
  const copyStyle=(extra(s)||post(s))?';font-size:'+s.size+'%;letter-spacing:'+s.spacing+'px':''
  const fontCSS=typeStyle(s,family,bodyOnly,copyStyle)
  const font=`font-size:${36*scale}px;font-family:${bodyOnly?'system-ui':family} !important;font-weight:${bodyOnly?400:s.weight||400} !important;-webkit-text-size-adjust:none;letter-spacing:${(extra(s)||post(s))&&bodyOnly?0:s.spacing}px`
- const content=`<div xmlns="http://www.w3.org/1999/xhtml" lang="zh-CN" style="position:relative;display:flow-root;width:1080px;${s.auto?'':'height:'+s.height+'px;'}background:${layered(s)?'transparent':s.bg||bg};color:${s.color||color};${font};white-space:pre-line;overflow-wrap:anywhere"><style>${baseCSS}${fontCSS}</style>${markup}</div>`
+ const content=`<div xmlns="http://www.w3.org/1999/xhtml" lang="zh-CN" style="position:relative;display:flow-root;width:1080px;${s.auto?'':'height:'+s.height+'px;'}background:${layered(s)||s.id==='leaf'?'transparent':s.bg||bg};color:${s.color||color};${font};white-space:pre-line;overflow-wrap:anywhere"><style>${baseCSS}${fontCSS}</style>${markup}</div>`
  const doc=ruler.contentDocument
  doc.body.innerHTML=content
  const page=doc.body.firstElementChild
@@ -176,7 +179,7 @@ function render(s){
   const round=key==='黑胶唱片'||isHead(key)&&s.id!=='wx'&&!(s.id==='moments'&&key==='头像'),pad=s.id===0&&round?9:0
   const points=mask(img.dataset.shape)
   const radius=round?width/2:img.dataset.shape==='rounded'?Math.min(width,height)*.15:Number(img.dataset.radius||0)
-  const crop=(post(s)&&isArt(key)||paper(s)&&inserted(key))?cropRect(photo(s,key),width/height):null
+  const crop=((post(s)||discussion(s))&&isArt(key)||paper(s)&&inserted(key))?cropRect(photo(s,key),width/height):null
   return {width,height,left,top,key,url:outputImage(key),round,pad,radius,points,crop}
  })
  const glass=backdrop(s,page,src(s,'背景图'),s.bg||bg,s.color||color)
@@ -186,7 +189,7 @@ function render(s){
  const measured=paper(s)&&images.length?xml.serializeToString(page):content
  const embed=[...currentFonts.keys()].map(k=>available(k,'')?.css||'').join('')
  const output=embed?measured.replace('<style>',()=>'<style>'+embed):measured
- layout={hits,content:output,glass,height:s.auto?Math.max(1,h):s.height,bg:s.bg||bg,overflow:!s.auto&&h>s.height+1,images,profile}
+ layout={hits,content:output,glass,leaf:s.id==='leaf'?paperLayer(s,s.bg||bg):null,height:s.auto?Math.max(1,h):s.height,bg:s.bg||bg,overflow:!s.auto&&h>s.height+1,images,profile}
 }
 
 let layout,showWhole=null
@@ -221,7 +224,9 @@ function paintPreview(){
  $('#poster').src=svgURL(layout)
  const page=layout
  const existing=$('#glassLayer')
- if(page.glass){
+ if(page.leaf){
+  existing?.remove();$('#proof').prepend(leafPreview(page.leaf))
+ }else if(page.glass){
   paintGlass(page).then(canvas=>{
    if(page!==layout||document.body.dataset.pane!=='1')return
    canvas.id='glassLayer'
@@ -331,7 +336,7 @@ let fieldKey=''
 function styleFields(){
  const photos=slots(current()[3])
  const names=new Set([...keys(),...(editions[state.id]?.[4]||[]),...(builtin(state)?['正文']:[])])
- return [...names].filter(k=>!photos.has(k)&&!(k==='精选评论'&&!commentsOn(state))&&(k!=='正文'||!isChat(state)||chatIds(state).includes(1)))
+ return [...names].filter(k=>typeof state.values[k]!=='boolean'&&!photos.has(k)&&!(k==='精选评论'&&!commentsOn(state))&&(k!=='正文'||!isChat(state)||chatIds(state).includes(1)))
 }
 function fieldPanel(){
  const choices=styleFields()
@@ -401,6 +406,12 @@ function fields(){
   if(builtin(state))modePicker(add('<div></div>'))
   heading('文字样式','TYPE')
   if(fieldPanel())return
+  if(state.id==='leaf'){
+   heading('纸张质感','PAPER')
+   state.fiber??=32;state.bleed??=29
+   control('纸张纤维','fiber',state,'range',[0,100])
+   control('背页透印','bleed',state,'range',[0,100])
+  }
   if(layered(state)){
    heading('毛玻璃','GLASS')
    state.frost??=17;state.blur??=20;state.shade??=42
@@ -490,10 +501,10 @@ async function openPhoto(k,file,cropOriginal=false){
   let aspect=frameRatio||(isChat(state)?4/3:natural)
   if(circle)aspect=1
   else if(insert)aspect=locked?(opts.shape==='arch'?.76:1):opts.ratio||natural
-  else if(post(state)&&isArt(k))aspect=proportion(state,k)
+  else if((post(state)||discussion(state))&&isArt(k))aspect=proportion(state,k)
   else if(!personal)aspect=editionRatio(state,k)||aspect
-  const art=insert||post(state)&&isArt(k)
-  const free=!personal&&extra(state)&&!insert&&flexible(id,k)
+  const art=insert||(post(state)||discussion(state))&&isArt(k)
+  const free=!personal&&extra(state)&&!art&&flexible(id,k)
   let selection
   const changeAspect=cropEditor({
    dialog,img:data.img,alpha:data.alpha,aspect,circle,position:file?null:existing?.position,
@@ -564,6 +575,8 @@ function media(){
  area.innerHTML='<h2>图片素材<small>IMAGES</small></h2>'
  for(const k of images){
   if(k==='留言头像'&&!commentsOn(state))continue
+  if(state.id==='overview'&&k==='头像'&&!state.values.笔记外框)continue
+  if(state.id==='weverse'&&k==='商店配图'&&!state.values.商店横幅)continue
   const url=src(state,k),item=photo(state,k)
   const preset=originalPhoto(state.id,k)
   const slot=slotKey(state,k),hidden=state.hiddenArt?.[slot]
@@ -748,13 +761,23 @@ function editionFields(){
   }
   return
  }
- if(state.id==='youtube')commentLink(fieldsNode)
+ if(canComment(state))commentLink(fieldsNode)
+ if(state.id==='reviews')add('<p>用 / 分隔筛选词。在「评论」里可以添加其他人的评价、星级和照片。</p>')
+ if(state.id==='leaf')add('<p>在「样式」中单独调节纸张纤维和背页透印。题记、出处和章节号都可留空。</p>')
  if(state.id==='wiki')add('<p class="muted">正文或摘要中用 [[双括号]] 标出蓝色词条。</p>')
  for(const k of def[4]){
   if(k==='精选评论')continue
+  if(k==='笔记外框'||k==='商店横幅'||k==='语音角标'){
+   const toggle=add('<label class="check"><input type="checkbox">显示'+k+'</label>').querySelector('input')
+   toggle.checked=!!v[k]
+   toggle.onchange=()=>{remember();v[k]=toggle.checked;refresh()}
+   continue
+  }
+  if(state.id==='overview'&&!v.笔记外框&&['署名','外层标题','笔记说明','笔记话题','点赞数','收藏数','笔记评论'].includes(k))continue
+  if(state.id==='weverse'&&!v.商店横幅&&['横幅标题','横幅说明'].includes(k))continue
   if(state.id==='icity'&&k==='第二条昵称')sectionTitle('第二条日记（选填）','02')
   const label={第二条正文:'第二条正文（填写后显示双楼层）',日记名:'日记名（留空用署名）',関連記事:'相关新闻',曲目:'曲目（每行一首）',标题:'标题（可留空）',章节:'章节名（可留空）'}[k]||k
-  control(label,k,v,/正文|标题|曲目|译文|补记|摘要|来源|听众留言/.test(k)?'area':'text')
+  control(label,k,v,/正文|标题|曲目|译文|补记|摘要|来源|听众留言|题记|笔记说明|想法|批注/.test(k)?'area':'text')
  }
  if(paper(state)||Object.keys(def[5]).length)add('<button class="assetJump">'+icon('images')+' 编辑图片</button>').onclick=()=>$('#previewImages').click()
 }
@@ -827,7 +850,7 @@ function templateMenu(){
    if(query&&!(name+' '+subname(id)+' '+tag(id)).toLowerCase().includes(query))continue
    const key=favoriteKey(id,name),starred=favorites.has(key)
    const categories=['全部',tag(id)]
-   if(id==='icity')categories.push('界面')
+   if(['icity','leaf','weverse','naver','pinboard'].includes(id))categories.push('界面')
    if(id==='magazine')categories.push('图文')
    if(starred)categories.push('收藏')
    if(!categories.includes(filter))continue
@@ -1014,12 +1037,12 @@ function commentFields(){
  sectionTitle('评论区 · '+ids.length+' 条','REPLIES')
  if(!ids.length)add('<p>当前不显示评论。添加后可为每条评论设置头像、发言和配图。</p>')
  ids.forEach((n,i)=>{
-  const p=prefix(n)
+  const p=prefix(n,state)
   const bar=add('<div class="commentHead"><b>评论 '+(i+1)+'</b><button class="deleteReply">'+icon('trash-2')+'删除</button></div>')
   bar.querySelector('button').onclick=()=>{
    remember()
-   state.replies=ids.filter(id=>id!==n)
-   for(const key of Object.keys(state.pics))if(key.startsWith('post:'+p+'配图')||key==='post:'+p+'头像')delete state.pics[key]
+   setReplies(state,ids.filter(id=>id!==n))
+   for(const key of Object.keys(state.pics))if(key.startsWith(slotKey(state,p+'配图'))||key===slotKey(state,p+'头像'))delete state.pics[key]
    for(const k of Object.keys(v))if(k.startsWith(p)&&!/^\d/.test(k.slice(p.length)))delete v[k]
    refresh();notice('已删除评论，可撤销')
   }
@@ -1028,14 +1051,16 @@ function commentFields(){
   else control('昵称',p+'昵称',v)
   control('发言',p+'发言',v,'area')
   pairFields(['时间',p+'时间'],['点赞',p+'点赞'])
+  if(state.id==='reviews')control('星级（0–5）',p+'星级',v)
+  if(state.id==='weverse')pairFields(['翻译',p+'翻译'],['回复数',p+'回复数'])
   add('<label>评论配图</label>')
   pictureControls(fieldsNode,p)
  })
  const plus=add('<button id="addReply">'+icon('plus')+' 添加评论</button>')
  plus.onclick=()=>{
   remember()
-  const n=Math.max(0,...ids)+1,p=prefix(n)
-  state.replies=[...ids,n]
+  const n=Math.max(0,...ids)+1,p=prefix(n,state)
+  setReplies(state,[...ids,n])
   Object.assign(v,{[p+'昵称']:'访客 '+n,[p+'用户名']:'user'+n,[p+'时间']:'刚刚',[p+'点赞']:'0',[p+'发言']:''})
   applyNames();refresh()
   const input=fieldsNode.querySelector('[data-key="'+p+'发言"]')
@@ -1087,8 +1112,8 @@ function identities(s){
  if(s.id==='onair')list.push(['听众','对方头像',['听众昵称'],other])
  if(s.id==='icity')list.push(['第二条日记','对方头像',['第二条昵称','第二条账号'],other])
  if(s.id==='youtube')list.push(['精选评论','留言头像',[],other])
- if(post(s))replies(s).forEach((id,i)=>{
-  const p=prefix(id)
+ if(post(s)||discussion(s))replies(s).forEach((id,i)=>{
+  const p=prefix(id,s)
   list.push(['评论 '+(i+1),p+'头像',[p+'昵称',p+'用户名'],other])
  })
  return list
@@ -1173,7 +1198,7 @@ function maskWords(){
  const words=(privacy.words||'').split(/\r?\n/)
  for(const id of ['char','user'])if(privacy[id])words.push(...seen[id])
  if(privacy.alias)for(const [key,value] of Object.entries(state.values)){
-  if(/^(署名|用户名|对方昵称|第二条昵称|第二条账号|收件人|邮箱|评论\d+(昵称|用户名))$/.test(key)&&value)words.push(String(value))
+  if(/^(署名|用户名|对方昵称|第二条昵称|第二条账号|收件人|邮箱|评论[a-z]*\d+(昵称|用户名))$/.test(key)&&value)words.push(String(value))
  }
  return words.filter(w=>w.trim())
 }
@@ -1298,6 +1323,7 @@ async function saveImage(scale){
     ctx.clearRect(0,0,width,h)
    }
    ctx.fillStyle=page.bg;ctx.fillRect(0,0,width,h)
+   if(page.leaf)printLeaf(ctx,page.leaf,y,scale,h)
    if(glass)ctx.drawImage(glass,0,-y,width,height)
    ctx.drawImage(img,0,0,width,h)
    if(page.profile){

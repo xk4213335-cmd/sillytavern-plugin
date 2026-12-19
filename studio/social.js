@@ -1,6 +1,7 @@
+import {replies,prefix} from './discussions.js?v=21'
 import {presets,parseRatio} from './aspects.js?v=20'
-import {commentsOn} from './paper.js?v=16'
-import {editions,extra,inkPaper} from './editions.js?v=20'
+import {commentsOn} from './paper.js?v=21'
+import {editions,extra,inkPaper} from './editions.js?v=21'
 import {colors,lum,mix,readable} from './colors.js?v=16'
 // Built-ins have string IDs, leaving existing numbered HTML projects intact.
 export const networks = {
@@ -13,14 +14,13 @@ export const networks = {
 }
 export const post=s=>Object.hasOwn(networks,s.id)
 export const builtin=s=>s.id===0||post(s)||extra(s)
-export const replies=s=>s.replies??[1]
-export const prefix=id=>'评论'+id
+export {replies,prefix}
 export const amount=(s,p='')=>Math.min(Number(!p&&s.id==='ig'?(s.values.IG配图数量??(s.values.配图数量||1)):s.values[p+'配图数量']??(p?0:1)),!p&&['weibo','moments'].includes(s.id)?9:2)
 export const ratiosForPhotos=presets
 export const setting=(s,k)=>s.values[k+'比例']||(s.id==='ig'?'1:1':s.id==='red'?'3:4':'4:3')
 export const proportion=(s,k)=>parseRatio(setting(s,k))||1
-export const isArt=k=>typeof k==='string'&&/^(评论\d+)?配图[1-9]$/.test(k)
-export const isHead=k=>typeof k==='string'&&/^(评论\d+|对方|留言)?头像$/.test(k)
+export const isArt=k=>typeof k==='string'&&/^(评论[a-z]*\d+)?配图[1-9]$/.test(k)
+export const isHead=k=>typeof k==='string'&&/^(评论[a-z]*\d+|对方|留言)?头像$/.test(k)
 export const defaults={
  设备:'iPhone 客户端',赞过:'夏日来信、小满、Luna',
  笔记标题:'留住片刻的光',地点:'Seoul, Korea',话题:'#日常碎片  #生活记录',浏览量:'1,314',点赞数:'128',评论数:'',收藏数:'36',转发数:'12',认证:true,

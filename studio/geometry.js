@@ -12,7 +12,7 @@ export function positionPhoto(button,box){
  Object.assign(button.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px',padding:pad+'px',borderRadius:radius+'px'})
 }
 export function svgURL(page,top=0,height=page.height){
- const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${pageWidth}" height="${height}"><rect width="100%" height="100%" fill="${page.glass?'none':page.bg}"/><foreignObject y="${-top}" width="${pageWidth}" height="${page.height}">${page.content}</foreignObject></svg>`
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${pageWidth}" height="${height}"><rect width="100%" height="100%" fill="${page.glass||page.leaf?'none':page.bg}"/><foreignObject y="${-top}" width="${pageWidth}" height="${page.height}">${page.content}</foreignObject></svg>`
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
 }
 

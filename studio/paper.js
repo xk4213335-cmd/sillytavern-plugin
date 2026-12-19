@@ -1,5 +1,6 @@
+import {discussion} from './discussions.js?v=21'
 import {loungeSeeds} from './lounge.js'
-export const paperIDs=['garnet','newsprint','verse','novel']
+export const paperIDs=['leaf','garnet','newsprint','verse','novel']
 export const paper=s=>paperIDs.includes(s.id)
 export const inserted=k=>typeof k==='string'&&/^插画\d+$/.test(k)
 export const shapes={rect:'直角',rounded:'圆角',circle:'圆形',ellipse:'椭圆',arch:'拱门',diamond:'菱形',star:'星形',heart:'爱心'}
@@ -73,7 +74,7 @@ export function restore(s){
  }
  return s
 }
-export const canComment=s=>['x','ig','threads','red','moments','weibo','youtube'].includes(s.id)
+export const canComment=s=>discussion(s)||['x','ig','threads','red','moments','weibo','youtube'].includes(s.id)
 export const commentsOn=s=>!s.hiddenReplies?.[s.id]
 export function toggleReplies(s,hidden){s.hiddenReplies={...s.hiddenReplies,[s.id]:hidden}}
 export function typeStyle(s,family,bodyOnly,copyStyle){
