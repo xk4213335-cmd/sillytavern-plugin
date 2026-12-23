@@ -1,6 +1,6 @@
 import { readRoles } from './roles.js';
 // Native SillyTavern UI extension. The editor is loaded only on explicit open.
-const studioURL = new URL('./studio/index.html?v=1.5.0', import.meta.url);
+const studioURL = new URL('./studio/index.html?v=1.6.0', import.meta.url);
 const host = document.body;
 const make = (tag, attrs = {}, label) => {
     const node = document.createElement(tag);

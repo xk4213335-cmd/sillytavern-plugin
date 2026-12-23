@@ -1,21 +1,22 @@
-import {discussion,setReplies} from './discussions.js?v=21'
-import {paperLayer,leafPreview,printLeaf,indentParagraphs} from './leaf.js?v=21'
-import {originalPhoto,screenPhoto} from './screen-art.js?v=20'
+import {stockDefaults} from './prints.js?v=22'
+import {discussion,setReplies} from './discussions.js?v=22'
+import {paperLayer,leafPreview,printLeaf,indentParagraphs} from './leaf.js?v=22'
+import {originalPhoto,screenPhoto} from './screen-art.js?v=22'
 import {redact} from './privacy.js'
 import {cropChoices,flexible,editionRatio,ratioLabel,parseRatio} from './aspects.js?v=20'
-import {positionProof,positionPhoto,svgURL,entrySize} from './geometry.js?v=21'
-import {layered,backdrop,paintGlass} from './glass.js?v=16'
+import {positionProof,positionPhoto,svgURL,entrySize} from './geometry.js?v=22'
+import {layered,backdrop,paintGlass} from './glass.js?v=22'
 import {applyFields,fieldStyle,changeStyle,familyOf,requests,forgetFont} from './typography.js?v=18'
 
 import {setupRoom} from './darkroom.js?v=16'
-import {paper,inserted,shapes,positions,mask,clip,artKeys,config,place,nextArt,restore,canComment,commentsOn,toggleReplies,typeStyle} from './paper.js?v=21'
-import {editions,edition,extra,seeds,isChat,chatIds,lineKey} from './editions.js?v=21'
+import {paper,inserted,shapes,positions,mask,clip,artKeys,config,place,nextArt,restore,canComment,commentsOn,toggleReplies,typeStyle} from './paper.js?v=22'
+import {editions,edition,extra,seeds,isChat,chatIds,lineKey} from './editions.js?v=22'
 import {swatches,mix,readable,lum} from './colors.js?v=16'
 import {fontStorage} from './local-fonts.js?v=18'
 
 import {setupCollage} from './collage.js?v=17'
 import {fonts,findFont,prepare,available,release,retain,stopWorker} from './fonts.js?v=18'
-import {networks,post,builtin,replies,prefix,amount,ratiosForPhotos,setting,proportion,isArt,isHead,defaults,badge,palette,profileTemplate,socialTemplate} from './social.js?v=21'
+import {networks,post,builtin,replies,prefix,amount,ratiosForPhotos,setting,proportion,isArt,isHead,defaults,badge,palette,profileTemplate,socialTemplate} from './social.js?v=22'
 import {load,readPhoto,cropEditor,cropRect} from './crop.js?v=16'
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const icon=name=>'<i data-lucide="'+name+'"></i>', icons=()=>lucide.createIcons()
@@ -165,31 +166,42 @@ function render(s){
  const copyStyle=(extra(s)||post(s))?';font-size:'+s.size+'%;letter-spacing:'+s.spacing+'px':''
  const fontCSS=typeStyle(s,family,bodyOnly,copyStyle)
  const font=`font-size:${36*scale}px;font-family:${bodyOnly?'system-ui':family} !important;font-weight:${bodyOnly?400:s.weight||400} !important;-webkit-text-size-adjust:none;letter-spacing:${(extra(s)||post(s))&&bodyOnly?0:s.spacing}px`
- const content=`<div xmlns="http://www.w3.org/1999/xhtml" lang="zh-CN" style="position:relative;display:flow-root;width:1080px;${s.auto?'':'height:'+s.height+'px;'}background:${layered(s)||s.id==='leaf'?'transparent':s.bg||bg};color:${s.color||color};${font};white-space:pre-line;overflow-wrap:anywhere"><style>${baseCSS}${fontCSS}</style>${markup}</div>`
+ const content=`<div xmlns="http://www.w3.org/1999/xhtml" lang="zh-CN" style="position:relative;display:flow-root;width:1080px;${s.auto?'':'height:'+s.height+'px;'}background:${layered(s)||stockDefaults[s.id]?'transparent':s.bg||bg};color:${s.color||color};${font};white-space:pre-line;overflow-wrap:anywhere"><style>${baseCSS}${fontCSS}</style>${markup}</div>`
  const doc=ruler.contentDocument
  doc.body.innerHTML=content
  const page=doc.body.firstElementChild
  for(const img of page.querySelectorAll('img[data-shape]')){
   img.style.height=img.getBoundingClientRect().width/Number(img.dataset.ratio)+'px'
  }
+ // Bound horizontal travel on tall sheets. Photos are separate canvas layers,
+ // so measure their unrotated boxes around the transformed centers.
+ const turn=extra(s)?page.querySelector('[data-turn]'):null
+ const rotation=turn?Math.min(+turn.dataset.turn,Math.atan2(1050-turn.offsetWidth,turn.offsetHeight)*180/Math.PI):0
+ if(turn)turn.style.transform='rotate('+rotation+'deg)'
  const h=Math.ceil(Math.max(page.scrollHeight,page.getBoundingClientRect().height))
  const images=[...page.querySelectorAll('img')].map((img,i)=>{
-  const {width,height,left,top}=img.getBoundingClientRect()
+  let {width,height,left,top}=img.getBoundingClientRect()
+  const angle=turn?.contains(img)?rotation:0
+  if(angle){
+   left+=(width-img.offsetWidth)/2;top+=(height-img.offsetHeight)/2
+   width=img.offsetWidth;height=img.offsetHeight
+  }
   const key=profile?img.dataset.photo:[...pics][i]
   const round=key==='黑胶唱片'||isHead(key)&&s.id!=='wx'&&!(s.id==='moments'&&key==='头像'),pad=s.id===0&&round?9:0
   const points=mask(img.dataset.shape)
   const radius=round?width/2:img.dataset.shape==='rounded'?Math.min(width,height)*.15:Number(img.dataset.radius||0)
   const crop=((post(s)||discussion(s))&&isArt(key)||paper(s)&&inserted(key))?cropRect(photo(s,key),width/height):null
-  return {width,height,left,top,key,url:outputImage(key),round,pad,radius,points,crop}
+  const corners=img.dataset.edge==='left'?[radius,0,0,radius]:img.dataset.edge==='right'?[0,radius,radius,0]:null
+  return {width,height,left,top,angle,corners,key,url:outputImage(key),round,pad,radius,points,crop}
  })
  const glass=backdrop(s,page,src(s,'背景图'),s.bg||bg,s.color||color)
  doc.body.replaceChildren()
  document.documentElement.style.setProperty('--chosen-font',familyOf(fieldStyle(s,'正文').font||s.font))
  document.documentElement.style.setProperty('--chosen-weight',fieldStyle(s,'正文').weight||s.weight||400)
- const measured=paper(s)&&images.length?xml.serializeToString(page):content
+ const measured=turn||paper(s)&&images.length?xml.serializeToString(page):content
  const embed=[...currentFonts.keys()].map(k=>available(k,'')?.css||'').join('')
  const output=embed?measured.replace('<style>',()=>'<style>'+embed):measured
- layout={hits,content:output,glass,leaf:s.id==='leaf'?paperLayer(s,s.bg||bg):null,height:s.auto?Math.max(1,h):s.height,bg:s.bg||bg,overflow:!s.auto&&h>s.height+1,images,profile}
+ layout={hits,content:output,glass,leaf:stockDefaults[s.id]?paperLayer(s,s.bg||bg):null,height:s.auto?Math.max(1,h):s.height,bg:s.bg||bg,overflow:!s.auto&&h>s.height+1,images,profile}
 }
 
 let layout,showWhole=null
@@ -247,6 +259,8 @@ function paintPreview(){
    const box=layout.images[i]
    btn.style.clipPath=clip(box.points)
    positionPhoto(btn,box)
+   if(box.corners)btn.style.borderRadius=box.corners.join('px ')+'px'
+   btn.style.transform=box.angle?'rotate('+box.angle+'deg)':''
    btn.title='编辑'+key
    btn.className=round?'round':''
    btn.style.background=pad?layout.bg:'transparent'
@@ -406,9 +420,9 @@ function fields(){
   if(builtin(state))modePicker(add('<div></div>'))
   heading('文字样式','TYPE')
   if(fieldPanel())return
-  if(state.id==='leaf'){
+  if(stockDefaults[state.id]){
    heading('纸张质感','PAPER')
-   state.fiber??=32;state.bleed??=29
+   state.fiber??=stockDefaults[state.id][0];state.bleed??=stockDefaults[state.id][1]
    control('纸张纤维','fiber',state,'range',[0,100])
    control('背页透印','bleed',state,'range',[0,100])
   }
@@ -686,7 +700,9 @@ $('#previewImages').onclick=()=>{setPane(0);$('#media').scrollIntoView({block:'s
 function chooseTemplate(id){
  if(state.id!==id){
   remember()
+  if(stockDefaults[state.id])state.stocks={...state.stocks,[state.id]:[state.fiber,state.bleed]}
   state.id=id;fieldKey=''
+  if(stockDefaults[id])[state.fiber,state.bleed]=state.stocks?.[id]??stockDefaults[id]
   state.bg=state.color=state.tint=''
   state.align=state.leading=undefined
   if(extra(state)){
@@ -764,10 +780,13 @@ function editionFields(){
  if(canComment(state))commentLink(fieldsNode)
  if(state.id==='reviews')add('<p>用 / 分隔筛选词。在「评论」里可以添加其他人的评价、星级和照片。</p>')
  if(state.id==='leaf')add('<p>在「样式」中单独调节纸张纤维和背页透印。题记、出处和章节号都可留空。</p>')
+ if(state.id==='translate')add('<p>手动填写原文和译文。可更改语言对、两栏名称及读音。</p>')
+ if(state.id==='xdual')add('<p>在「素材」添加首图和次图。只添加一张时铺满整行。</p>')
+ if(['contents','tilt'].includes(state.id))add('<p>斜拍角度随文字长度自动调整。在「样式」可调节纸张纤维和背页透印。</p>')
  if(state.id==='wiki')add('<p class="muted">正文或摘要中用 [[双括号]] 标出蓝色词条。</p>')
  for(const k of def[4]){
   if(k==='精选评论')continue
-  if(k==='笔记外框'||k==='商店横幅'||k==='语音角标'){
+  if(['笔记外框','商店横幅','语音角标','认证','翻译提示'].includes(k)){
    const toggle=add('<label class="check"><input type="checkbox">显示'+k+'</label>').querySelector('input')
    toggle.checked=!!v[k]
    toggle.onchange=()=>{remember();v[k]=toggle.checked;refresh()}
@@ -776,7 +795,7 @@ function editionFields(){
   if(state.id==='overview'&&!v.笔记外框&&['署名','外层标题','笔记说明','笔记话题','点赞数','收藏数','笔记评论'].includes(k))continue
   if(state.id==='weverse'&&!v.商店横幅&&['横幅标题','横幅说明'].includes(k))continue
   if(state.id==='icity'&&k==='第二条昵称')sectionTitle('第二条日记（选填）','02')
-  const label={第二条正文:'第二条正文（填写后显示双楼层）',日记名:'日记名（留空用署名）',関連記事:'相关新闻',曲目:'曲目（每行一首）',标题:'标题（可留空）',章节:'章节名（可留空）'}[k]||k
+  const label={日程日期:'日程日期（YYYY-MM-DD）',时段起点:'时段起点（HH:mm）',正文:state.id==='contents'?'上篇摘要（正文）':'正文',第二条正文:'第二条正文（填写后显示双楼层）',日记名:'日记名（留空用署名）',関連記事:'相关新闻',曲目:'曲目（每行一首）',标题:'标题（可留空）',章节:'章节名（可留空）'}[k]||k
   control(label,k,v,/正文|标题|曲目|译文|补记|摘要|来源|听众留言|题记|笔记说明|想法|批注/.test(k)?'area':'text')
  }
  if(paper(state)||Object.keys(def[5]).length)add('<button class="assetJump">'+icon('images')+' 编辑图片</button>').onclick=()=>$('#previewImages').click()
@@ -850,7 +869,7 @@ function templateMenu(){
    if(query&&!(name+' '+subname(id)+' '+tag(id)).toLowerCase().includes(query))continue
    const key=favoriteKey(id,name),starred=favorites.has(key)
    const categories=['全部',tag(id)]
-   if(['icity','leaf','weverse','naver','pinboard'].includes(id))categories.push('界面')
+   if(['icity','leaf','weverse','naver','pinboard','xchain','xdual'].includes(id))categories.push('界面')
    if(id==='magazine')categories.push('图文')
    if(starred)categories.push('收藏')
    if(!categories.includes(filter))continue
@@ -1047,11 +1066,12 @@ function commentFields(){
    refresh();notice('已删除评论，可撤销')
   }
   avatarRow(fieldsNode,p+'头像','评论头像')
-  if(state.id==='x'||state.id==='ig')pairFields(['昵称',p+'昵称'],['用户名',p+'用户名'])
+  if(['x','ig','xchain'].includes(state.id))pairFields(['昵称',p+'昵称'],['用户名',p+'用户名'])
   else control('昵称',p+'昵称',v)
   control('发言',p+'发言',v,'area')
   pairFields(['时间',p+'时间'],['点赞',p+'点赞'])
   if(state.id==='reviews')control('星级（0–5）',p+'星级',v)
+  if(state.id==='xchain')pairFields(['回复数',p+'回复数'],['转发数',p+'转发数'])
   if(state.id==='weverse')pairFields(['翻译',p+'翻译'],['回复数',p+'回复数'])
   add('<label>评论配图</label>')
   pictureControls(fieldsNode,p)
@@ -1198,13 +1218,13 @@ function maskWords(){
  const words=(privacy.words||'').split(/\r?\n/)
  for(const id of ['char','user'])if(privacy[id])words.push(...seen[id])
  if(privacy.alias)for(const [key,value] of Object.entries(state.values)){
-  if(/^(署名|用户名|对方昵称|第二条昵称|第二条账号|收件人|邮箱|评论[a-z]*\d+(昵称|用户名))$/.test(key)&&value)words.push(String(value))
+  if(/^(署名|用户名|对方昵称|第二条昵称|第二条账号|借阅人|收件人|邮箱|评论[a-z]*\d+(昵称|用户名))$/.test(key)&&value)words.push(String(value))
  }
  return words.filter(w=>w.trim())
 }
 const masked=()=>privacy.faces||maskWords().length>0
 function maskMenu(){
- const checks=[['char','CHAR 名字',roles.char?.name],['user','USER 名字',roles.user?.name],['alias','模板内的署名、昵称和账号'],['faces','用银蝶标志替换头像']]
+ const checks=[['char','CHAR 名字',roles.char?.name],['user','USER 名字',roles.user?.name],['alias','模板内的署名、昵称、账号和借阅人'],['faces','用银蝶标志替换头像']]
  const key=writingKey()
  const body=key?state.values[key]||'':''
  modal('隐私打码','<div class="stForm">'+checks.map(([id,label,name])=>
@@ -1329,10 +1349,11 @@ async function saveImage(scale){
    if(page.profile){
     ctx.save()
     ctx.translate(0,-y);ctx.scale(scale,scale)
-    for(const {url,left,top,width:w,height:h,round:circle,pad,crop,radius,points} of page.images){
+    for(const {url,left,top,width:w,height:h,round:circle,pad,crop,radius,points,angle,corners} of page.images){
      const img=photos.get(url)
      ctx.save()
      ctx.translate(left,top)
+     if(angle){ctx.translate(w/2,h/2);ctx.rotate(angle*Math.PI/180);ctx.translate(-w/2,-h/2)}
      if(pad){
       ctx.fillStyle=page.bg;ctx.beginPath();ctx.arc(w/2,h/2,w/2,0,2*Math.PI);ctx.fill()
      }
@@ -1341,7 +1362,7 @@ async function saveImage(scale){
       points.forEach(([x,y],i)=>i?ctx.lineTo(x*w/100,y*h/100):ctx.moveTo(x*w/100,y*h/100))
       ctx.closePath()
      }else if(circle)ctx.arc(w/2,h/2,w/2-pad,0,2*Math.PI)
-     else if(radius&&ctx.roundRect)ctx.roundRect(0,0,w,h,radius)
+     else if(radius&&ctx.roundRect)ctx.roundRect(0,0,w,h,corners||radius)
      else ctx.rect(0,0,w,h)
      ctx.clip()
      if(crop)ctx.drawImage(img,crop.left,crop.top,crop.w,crop.h,0,0,w,h)

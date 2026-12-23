@@ -1,14 +1,15 @@
-import {archive,archiveSeeds,composeArchive} from './archive.js?v=21'
+import {prints,printSeeds,printInk,composePrint} from './prints.js?v=22'
+import {archive,archiveSeeds,composeArchive} from './archive.js?v=22'
 import {screens,screenSeeds,composeScreen} from './screens.js?v=20'
 import {screen as interfacePage} from './interfaces.js?v=16'
 import {editionRatio} from './aspects.js?v=20'
 import {lounge,loungeSeeds,loungePage} from './lounge.js?v=16'
 import {issues,issueColors,issueSeeds,composeIssue} from './issues.js?v=16'
 import {collection,moreSeeds,paperColors,composeEdition} from './collection.js?v=16'
-import {commentsOn,illustrate} from './paper.js?v=21'
+import {commentsOn,illustrate} from './paper.js?v=22'
 // title, subheading, Lucide mark, group, editable keys and image aspect ratios
 export const editions={
- ...archive,...screens,...lounge,...issues,...collection,
+ ...prints,...archive,...screens,...lounge,...issues,...collection,
  magazine:['杂志内页','经典版 · 横幅 / 副标题 / 标题','BookOpen','杂志',['刊名','期号','标题','副标题','正文','署名','页码'],{插图:1.64}],
  wx:['微信聊天','WeChat · 对话','MessageCircle','聊天',['对方昵称','聊天时间'],{头像:1,对方头像:1}],
  qq:['QQ 聊天','QQ · 对话','MessagesSquare','聊天',['对方昵称','在线状态','聊天时间'],{头像:1,对方头像:1}],
@@ -22,11 +23,11 @@ export const editions={
 export const isChat=s=>['wx','qq','glass','sms'].includes(s.id)
 export const extra=s=>Object.hasOwn(editions,s.id)
 export const inkPaper={
- leaf:['#fffefa','#232322'],...paperColors,...issueColors,music:['#846957','#ffffff'],glass:['#c1ccdd','#171a24'],
+ ...printInk,leaf:['#fffefa','#232322'],...paperColors,...issueColors,music:['#846957','#ffffff'],glass:['#c1ccdd','#171a24'],
  garnet:['#ffffff','#aa263c'],newsprint:['#f6f6f3','#44557d'],verse:['#ffffff','#123cac'],novel:['#faf9f6','#25262a'],magazine:['#fcfbf8','#202021'],wx:['#ededed','#181818'],qq:['#f2f5fa','#1b2131']
 }
 export const seeds={
- ...archiveSeeds,...screenSeeds,...moreSeeds,...loungeSeeds,...issueSeeds,
+ ...printSeeds,...archiveSeeds,...screenSeeds,...moreSeeds,...loungeSeeds,...issueSeeds,
  刊名:'Sunday Journal',期号:'VOL. 08    /    SUMMER',标题:'',副标题:'',页码:'024',对方昵称:'小满',在线状态:'手机在线',聊天时间:'今天 17:20',等级:'Lv. 8',歌单名:'我喜欢的音乐',曲目:'',视频标题:'日常影像｜把夏天留在这一帧里',订阅人数:'1.2 万',精选评论:'画面里的风好像也吹到了这里。',日期:'2026 / 07 / 19',星期:'星期日',天气:'晴，微风',章节:'',出处:'',英文出处:'',旁注:'',补记:'',页脚:'p a p e r l y',作者名:'佚名',译文:'',书名:'夏日来信',对话2:'后来呢？',对话3:'后来，我们一起去看了海。',方向1:'left',方向2:'right',方向3:'left'
 }
 export const chatIds=s=>s.messages??[1,2,3]
@@ -58,7 +59,8 @@ export function edition(s,c,has){
  const foot=optional('出处','text-align:right;font-size:42px;margin-top:76px')
  const avatar=(key='头像',size=104)=>img(key,size,size,size/2)
  let html
- if(archive[id])html=composeArchive(s,c,has,{d,row,fill,glyph,img,text,word,span})
+ if(prints[id])html=composePrint(s,c,has,{d,row,fill,glyph,img,text,word,span})
+ else if(archive[id])html=composeArchive(s,c,has,{d,row,fill,glyph,img,text,word,span})
  else if(screens[id])html=composeScreen(s,c,has,{d,row,fill,glyph,img,text,word})
  else if(['wiki','press','letter','icity'].includes(id))html=interfacePage(s,c,has,{d,row,fill,glyph,img,text,word,span})
  else if(lounge[id])html=loungePage(s,c,has,{d,row,fill,glyph,img,text,word,span,chatIds,lineKey})

@@ -1,7 +1,7 @@
 import {mix} from './colors.js?v=16'
 import {parseRatio} from './aspects.js?v=20'
-import {commentsOn} from './paper.js?v=21'
-import {replies,prefix} from './discussions.js?v=21'
+import {commentsOn} from './paper.js?v=22'
+import {replies,prefix} from './discussions.js?v=22'
 
 export const archive={
  deleted:['最近删除','Recently Deleted · 相册','Trash2','界面',['相册名','相册日期','标题','照片信息','剩余天数','正文'],{缩略图:1,详情照片:1.6}],

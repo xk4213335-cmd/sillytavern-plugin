@@ -1,4 +1,4 @@
-import {discussion} from './discussions.js?v=21'
+import {discussion} from './discussions.js?v=22'
 import {loungeSeeds} from './lounge.js'
 export const paperIDs=['leaf','garnet','newsprint','verse','novel']
 export const paper=s=>paperIDs.includes(s.id)

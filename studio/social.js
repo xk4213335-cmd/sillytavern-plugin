@@ -1,7 +1,7 @@
-import {replies,prefix} from './discussions.js?v=21'
+import {replies,prefix} from './discussions.js?v=22'
 import {presets,parseRatio} from './aspects.js?v=20'
-import {commentsOn} from './paper.js?v=21'
-import {editions,extra,inkPaper} from './editions.js?v=21'
+import {commentsOn} from './paper.js?v=22'
+import {editions,extra,inkPaper} from './editions.js?v=22'
 import {colors,lum,mix,readable} from './colors.js?v=16'
 // Built-ins have string IDs, leaving existing numbered HTML projects intact.
 export const networks = {
