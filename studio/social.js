@@ -1,7 +1,8 @@
-import {replies,prefix} from './discussions.js?v=22'
+import {cloud,cloudPalette} from './cloud.js?v=23'
+import {replies,prefix} from './discussions.js?v=23'
 import {presets,parseRatio} from './aspects.js?v=20'
-import {commentsOn} from './paper.js?v=22'
-import {editions,extra,inkPaper} from './editions.js?v=22'
+import {commentsOn} from './paper.js?v=23'
+import {editions,extra,inkPaper} from './editions.js?v=23'
 import {colors,lum,mix,readable} from './colors.js?v=16'
 // Built-ins have string IDs, leaving existing numbered HTML projects intact.
 export const networks = {
@@ -35,6 +36,7 @@ function icon(name,size=56,stroke=1.85){
 const xLogo='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2H22l-7.2 8.3L23 22h-6.5l-5.1-7.3L5 22H2l8-9.1L2.3 2H9l4.6 6.5L18.9 2ZM7.7 4H5.9L17.6 20h1.8Z"/></svg>'
 export const badge=id=>editions[id]?icon(editions[id][2],23):id==='weibo'?icon('Radio',24):id==='moments'?icon('Aperture',24):id===0||id==='x'?xLogo:id==='ig'?icon('Camera',24):id==='threads'?icon('AtSign',24):id==='red'?'<b>小红书</b>':icon('FileCode',20)
 export function palette(s){
+ if(cloud[s.id])return cloudPalette(s)
  if(s.tint)return colors(s.tint,s.night)
  if(inkPaper[s.id]&&!s.night){
   const [bg,fg]=inkPaper[s.id]

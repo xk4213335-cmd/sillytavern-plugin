@@ -1,14 +1,14 @@
 import {mix} from './colors.js?v=16'
 import {parseRatio} from './aspects.js?v=20'
-import {commentsOn} from './paper.js?v=22'
-import {replies,prefix} from './discussions.js?v=22'
+import {commentsOn} from './paper.js?v=23'
+import {replies,prefix} from './discussions.js?v=23'
 
 export const archive={
  deleted:['最近删除','Recently Deleted · 相册','Trash2','界面',['相册名','相册日期','标题','照片信息','剩余天数','正文'],{缩略图:1,详情照片:1.6}],
  overview:['AI 搜索摘要','Google · AI Overview / 小红书','Search','界面',['搜索词','结果数量','摘要栏名','正文','笔记外框','署名','外层标题','笔记说明','笔记话题','点赞数','收藏数','笔记评论'],{摘要配图:1.78,头像:1}],
  leaf:['透印书页','纸张纤维 · 背页透印 / 长文','BookOpen','文字',['标题','署名','题记','题记出处','章节号','正文','语音角标'],{}],
  reviews:['地图评价','Google Maps · 地点评价','MapPin','界面',['店名','筛选词','署名','评价身份','星级','评价时间','正文','点赞数','评论数'],{头像:1,评价照片:1.82,第二张照片:1.82}],
- weverse:['Weverse 帖子','Weverse · 艺人回复','MessagesSquare','社交',['社区名','署名','发帖日期','原文语言','正文','点赞数','评论数','商店横幅','横幅标题','横幅说明'],{头像:1,帖子图片:1.6,商店配图:3.58}],
+ weverse:['Weverse 帖子','Weverse · 艺人回复','MessagesSquare','社交',['社区名','署名','发帖日期','原文语言','正文','点赞数','评论数'],{头像:1,帖子图片:1.6}],
  recorder:['语音备忘录','Voice Memos · 录音转写','AudioLines','界面',['录音名称','录音日期','录音进度','录音时长','署名','正文'],{头像:1,录音附件:1.86}],
  kindle:['Kindle 批注','Kindle · 阅读标注','BookMarked','界面',['书名','作者名','标注位置','阅读进度','正文','我的批注','标注日期'],{书籍封面:.68,书摘配图:1.72}],
  naver:['NAVER 博客','네이버 블로그 · 韩系博客','NotebookText','社交',['博客名','栏目名','标题','署名','博客日期','正文','文章标签','点赞数','评论数'],{头像:1,文章头图:1.77,文末配图:1.25}],
@@ -19,7 +19,7 @@ export const archiveSeeds={
  搜索词:'Love',结果数量:'About 1,280,000 results (0.42 seconds)',摘要栏名:'AI Overview',笔记外框:false,外层标题:'',笔记说明:'',笔记话题:'',笔记评论:'11',
  题记:'',题记出处:'',章节号:'1',语音角标:true,
  店名:'',筛选词:'环境 32 / 服务 26 / 甜品 19 / 排队 15',评价身份:'1 条评价',星级:'5',评价时间:'2 个月前',
- 社区名:'前往社区',发帖日期:'09. 22. 21:55',原文语言:'한국어',商店横幅:true,横幅标题:'Weverse Shop',横幅说明:'Official Store',
+ 社区名:'前往社区',发帖日期:'09. 22. 21:55',原文语言:'한국어',
  评论weverse1昵称:'Artist',评论weverse1时间:'09. 22. 21:58',评论weverse1点赞:'10K+',评论weverse1回复数:'1.2K',
  录音名称:'新录音',录音日期:'12月19日  23:16',录音进度:'00:27',录音时长:'01:42',
  标注位置:'位置 128–132',阅读进度:'38%',我的批注:'',标注日期:'12月19日',
@@ -115,9 +115,8 @@ export function composeArchive(s,c,has,{d,row,fill,glyph:g,img,text,word:w}){
  if(id==='weverse'){
   const header=row(g('ChevronLeft',60)+flex(font(48,'帖子')+quiet(w('社区名')+' 〉'))+g('Share',54),'text-align:center;padding:35px 41px 9px')
   const main=pad(user(w('发帖日期'))+quiet('查看原文 ('+w('原文语言')+')','margin:44px 0 0;text-decoration:underline')+body(43,'margin-top:35px')+picture('帖子图片',992,32)+d('margin:44px 0 16px',actions()))
-  const ad=has('商店配图')?img('商店配图',1080,302):row(flex(field('横幅标题',54)+field('横幅说明',38,'opacity:.8;margin-top:13px'))+d('padding:40px;border-radius:46px;background:linear-gradient(134deg,#52efe6,#04b1cf);box-shadow:inset 5px 6px 12px #fff6',g('ShoppingBag',85)),'background:linear-gradient(145deg,#07bbc5,#082676 90%);padding:64px 60px;color:white')
   const list=commentsOn(s)&&replies(s).length?d('border-top:22px solid '+sub+';margin-top:53px',pad(line(font(43,'艺人的评论 '+replies(s).length),g('ListFilter',42)),'border-bottom:'+rule)+repliesHTML()):''
-  return header+main+(v.商店横幅?ad:'')+list
+  return header+main+list
  }
  if(id==='recorder'){
   const red=accent('#c73240','#ff6974')

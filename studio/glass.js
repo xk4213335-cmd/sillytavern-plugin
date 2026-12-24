@@ -36,8 +36,8 @@ export async function paintGlass(page){
    ctx.fillRect(0,y+169,w,3)
   }
  }else if(p.id==='airdrop'){
-  ctx.fillStyle=p.lightInk?'#1c2945':p.bg;ctx.fillRect(0,0,w,h)
-  for(const [x,y,color] of [[.08,.18,'#647fbc'],[.8,.75,'#6878ae'],[.06,.96,'#ead5d9']]){
+  ctx.fillStyle=p.lightInk?'#212121':p.bg;ctx.fillRect(0,0,w,h)
+  for(const [x,y,color] of [[.08,.18,'#828282'],[.8,.75,'#696969'],[.06,.96,'#fafafa']]){
    const gradient=ctx.createRadialGradient(x*w,y*h,0,x*w,y*h,w*.88)
    gradient.addColorStop(0,color);gradient.addColorStop(1,color+'00')
    ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h)
@@ -49,7 +49,7 @@ export async function paintGlass(page){
   grad.addColorStop(1,p.lightInk?'#54463e':'#e2cfd6')
   ctx.fillStyle=grad;ctx.fillRect(0,0,w,h)
  }
- ctx.fillStyle=p.lightInk?'rgba(15,12,18,'+p.density/100+')':'rgba(255,255,255,'+p.density/100+')'
+ ctx.fillStyle=p.lightInk?(p.id==='airdrop'?'rgba(12,12,12,':'rgba(15,12,18,')+p.density/100+')':'rgba(255,255,255,'+p.density/100+')'
  ctx.fillRect(0,0,w,h)
  const full=['contextmenu','airdrop'].includes(p.id)
  if(p.blur&&(full||p.panes.length)){

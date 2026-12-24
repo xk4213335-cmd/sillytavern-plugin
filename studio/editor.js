@@ -1,22 +1,23 @@
-import {stockDefaults} from './prints.js?v=22'
-import {discussion,setReplies} from './discussions.js?v=22'
-import {paperLayer,leafPreview,printLeaf,indentParagraphs} from './leaf.js?v=22'
-import {originalPhoto,screenPhoto} from './screen-art.js?v=22'
+import {cloud,tones,layoutLyrics} from './cloud.js?v=23'
+import {stockDefaults} from './prints.js?v=23'
+import {discussion,setReplies} from './discussions.js?v=23'
+import {paperLayer,leafPreview,printLeaf,indentParagraphs} from './leaf.js?v=23'
+import {originalPhoto,screenPhoto} from './screen-art.js?v=23'
 import {redact} from './privacy.js'
 import {cropChoices,flexible,editionRatio,ratioLabel,parseRatio} from './aspects.js?v=20'
-import {positionProof,positionPhoto,svgURL,entrySize} from './geometry.js?v=22'
-import {layered,backdrop,paintGlass} from './glass.js?v=22'
+import {positionProof,positionPhoto,svgURL,entrySize} from './geometry.js?v=23'
+import {layered,backdrop,paintGlass} from './glass.js?v=23'
 import {applyFields,fieldStyle,changeStyle,familyOf,requests,forgetFont} from './typography.js?v=18'
 
 import {setupRoom} from './darkroom.js?v=16'
-import {paper,inserted,shapes,positions,mask,clip,artKeys,config,place,nextArt,restore,canComment,commentsOn,toggleReplies,typeStyle} from './paper.js?v=22'
-import {editions,edition,extra,seeds,isChat,chatIds,lineKey} from './editions.js?v=22'
+import {paper,inserted,shapes,positions,mask,clip,artKeys,config,place,nextArt,restore,canComment,commentsOn,toggleReplies,typeStyle} from './paper.js?v=23'
+import {editions,edition,extra,seeds,isChat,chatIds,lineKey} from './editions.js?v=23'
 import {swatches,mix,readable,lum} from './colors.js?v=16'
 import {fontStorage} from './local-fonts.js?v=18'
 
 import {setupCollage} from './collage.js?v=17'
 import {fonts,findFont,prepare,available,release,retain,stopWorker} from './fonts.js?v=18'
-import {networks,post,builtin,replies,prefix,amount,ratiosForPhotos,setting,proportion,isArt,isHead,defaults,badge,palette,profileTemplate,socialTemplate} from './social.js?v=22'
+import {networks,post,builtin,replies,prefix,amount,ratiosForPhotos,setting,proportion,isArt,isHead,defaults,badge,palette,profileTemplate,socialTemplate} from './social.js?v=23'
 import {load,readPhoto,cropEditor,cropRect} from './crop.js?v=16'
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const icon=name=>'<i data-lucide="'+name+'"></i>', icons=()=>lucide.createIcons()
@@ -157,6 +158,7 @@ function render(s){
  const display=canComment(s)&&!String(s.values.评论数??'').trim()
   ?{...s,values:{...s.values,评论数:String(total)}}:s
  applyFields(t.content,display,pics,k=>profile?'':outputImage(k))
+ if(s.id==='cloudlines')layoutLyrics(t.content,s)
  if(s.id==='leaf')indentParagraphs(t.content)
  const hits=redact(t.content,maskWords(),privacy.mode,s.night)
  $('#save').classList.toggle('active',!!masked())
@@ -181,7 +183,7 @@ function render(s){
  const h=Math.ceil(Math.max(page.scrollHeight,page.getBoundingClientRect().height))
  const images=[...page.querySelectorAll('img')].map((img,i)=>{
   let {width,height,left,top}=img.getBoundingClientRect()
-  const angle=turn?.contains(img)?rotation:0
+  const angle=turn?.contains(img)?rotation:s.id==='stackprint'?Number(img.dataset.tilt||0):0
   if(angle){
    left+=(width-img.offsetWidth)/2;top+=(height-img.offsetHeight)/2
    width=img.offsetWidth;height=img.offsetHeight
@@ -420,6 +422,7 @@ function fields(){
   if(builtin(state))modePicker(add('<div></div>'))
   heading('文字样式','TYPE')
   if(fieldPanel())return
+  if(cloud[state.id])tonePicker()
   if(stockDefaults[state.id]){
    heading('纸张质感','PAPER')
    state.fiber??=stockDefaults[state.id][0];state.bleed??=stockDefaults[state.id][1]
@@ -590,7 +593,6 @@ function media(){
  for(const k of images){
   if(k==='留言头像'&&!commentsOn(state))continue
   if(state.id==='overview'&&k==='头像'&&!state.values.笔记外框)continue
-  if(state.id==='weverse'&&k==='商店配图'&&!state.values.商店横幅)continue
   const url=src(state,k),item=photo(state,k)
   const preset=originalPhoto(state.id,k)
   const slot=slotKey(state,k),hidden=state.hiddenArt?.[slot]
@@ -719,6 +721,24 @@ function chooseTemplate(id){
  }
  setPane(1)
 }
+function tonePicker(){
+ sectionTitle('背景色系','COLOR')
+ const bar=add('<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>')
+ for(const [name,color] of Object.entries(tones)){
+  const b=document.createElement('button')
+  b.className='border';b.dataset.tone=color
+  b.innerHTML='<i style="display:inline-block;vertical-align:middle;border-radius:50%;width:13px;height:13px;background:'+color+'"></i> '+name
+  const chosen=!state.tint&&(state.cloudTone||tones.琥珀)===color
+  b.setAttribute('aria-pressed',chosen)
+  if(chosen)b.style.borderColor='currentColor'
+  b.onclick=()=>{
+   remember()
+   Object.assign(state,{cloudTone:color,tint:'',bg:'',color:''})
+   refresh()
+  }
+  bar.append(b)
+ }
+}
 function editionFields(){
  const def=editions[state.id],v=state.values
  sectionTitle(def[0],isChat(state)?'CHAT':'CONTENT')
@@ -778,6 +798,10 @@ function editionFields(){
   return
  }
  if(canComment(state))commentLink(fieldsNode)
+ if(cloud[state.id])tonePicker()
+ if(state.id==='cloudtalk')add('<p>正文是主评论。在「评论」里添加楼中楼，徽章留空即可隐藏。</p>')
+ if(def[3]==='文稿')add('<p>在「素材」逐张替换、裁剪或隐藏默认插图。用文字旁的 Aa 调整单项字体和字重。</p>')
+ if(state.id==='cloudlines')add('<p>正文每行一句，可中外文交替。未换行的长段落会按句末标点分行。高亮行与定位行从 1 开始，留空自动定位。时间按 00:39 填写。</p>')
  if(state.id==='reviews')add('<p>用 / 分隔筛选词。在「评论」里可以添加其他人的评价、星级和照片。</p>')
  if(state.id==='leaf')add('<p>在「样式」中单独调节纸张纤维和背页透印。题记、出处和章节号都可留空。</p>')
  if(state.id==='translate')add('<p>手动填写原文和译文。可更改语言对、两栏名称及读音。</p>')
@@ -786,17 +810,17 @@ function editionFields(){
  if(state.id==='wiki')add('<p class="muted">正文或摘要中用 [[双括号]] 标出蓝色词条。</p>')
  for(const k of def[4]){
   if(k==='精选评论')continue
-  if(['笔记外框','商店横幅','语音角标','认证','翻译提示'].includes(k)){
+  if(['笔记外框','手机状态栏','头像光环','语音角标','认证','翻译提示'].includes(k)){
    const toggle=add('<label class="check"><input type="checkbox">显示'+k+'</label>').querySelector('input')
    toggle.checked=!!v[k]
    toggle.onchange=()=>{remember();v[k]=toggle.checked;refresh()}
    continue
   }
+  if(k==='屏幕时间'&&!v.手机状态栏)continue
   if(state.id==='overview'&&!v.笔记外框&&['署名','外层标题','笔记说明','笔记话题','点赞数','收藏数','笔记评论'].includes(k))continue
-  if(state.id==='weverse'&&!v.商店横幅&&['横幅标题','横幅说明'].includes(k))continue
   if(state.id==='icity'&&k==='第二条昵称')sectionTitle('第二条日记（选填）','02')
   const label={日程日期:'日程日期（YYYY-MM-DD）',时段起点:'时段起点（HH:mm）',正文:state.id==='contents'?'上篇摘要（正文）':'正文',第二条正文:'第二条正文（填写后显示双楼层）',日记名:'日记名（留空用署名）',関連記事:'相关新闻',曲目:'曲目（每行一首）',标题:'标题（可留空）',章节:'章节名（可留空）'}[k]||k
-  control(label,k,v,/正文|标题|曲目|译文|补记|摘要|来源|听众留言|题记|笔记说明|想法|批注/.test(k)?'area':'text')
+  control(label,k,v,/正文|标题|曲目|译文|补记|摘要|来源|听众留言|题记|笔记说明|想法|批注|回信|侧记|图注|题签/.test(k)?'area':'text')
  }
  if(paper(state)||Object.keys(def[5]).length)add('<button class="assetJump">'+icon('images')+' 编辑图片</button>').onclick=()=>$('#previewImages').click()
 }
@@ -827,6 +851,7 @@ function palettePicker(){
  function apply(tint){
   remember()
   Object.assign(state,{tint,bg:'',color:''})
+  if(!tint&&cloud[state.id])delete state.cloudTone
   if(tint&&!builtin(state)){
    const c=palette(state)
    state.bg=c.bg;state.color=c.fg
@@ -853,7 +878,7 @@ function palettePicker(){
 }
 function templateMenu(){
  const choices=[[0,profile[0]],...Object.entries({...networks,...editions}).map(([id,[name]])=>[id,name]),...custom.map(([n],i)=>[i+1,n])]
- const filters=['全部','收藏','文字','杂志','INS','艺术','界面','图文','社交','聊天','主页','导入']
+ const filters=['全部','收藏','文稿','界面','文字','杂志','INS','艺术','图文','社交','聊天','主页','导入']
  const tag=id=>editions[id]?.[3]||(id===0?'主页':post({id})?'社交':'导入')
  const favoriteKey=(id,name)=>typeof id==='number'&&id>0?'custom-'+name:String(id)
  modal('模板库','<input id="designSearch" type="search" placeholder="搜索模板名称，如杂志内页" aria-label="搜索模板"><div id="filters">'+filters.map(f=>'<button>'+f+'</button>').join('')+'</div><div id="designs"></div><button class="importMore">'+icon('plus')+' 导入 HTML 模板</button>')
@@ -870,7 +895,9 @@ function templateMenu(){
    const key=favoriteKey(id,name),starred=favorites.has(key)
    const categories=['全部',tag(id)]
    if(['icity','leaf','weverse','naver','pinboard','xchain','xdual'].includes(id))categories.push('界面')
-   if(id==='magazine')categories.push('图文')
+   if(['magazine','cloudlines'].includes(id))categories.push('图文')
+   if(id==='cloudtalk')categories.push('社交')
+   if(tag(id)==='文稿')categories.push('艺术','图文')
    if(starred)categories.push('收藏')
    if(!categories.includes(filter))continue
    const line=document.createElement('div')
@@ -1070,6 +1097,7 @@ function commentFields(){
   else control('昵称',p+'昵称',v)
   control('发言',p+'发言',v,'area')
   pairFields(['时间',p+'时间'],['点赞',p+'点赞'])
+  if(state.id==='cloudtalk')pairFields(['昵称徽章',p+'徽章'],['回复对象（不含 @）',p+'回复对象'])
   if(state.id==='reviews')control('星级（0–5）',p+'星级',v)
   if(state.id==='xchain')pairFields(['回复数',p+'回复数'],['转发数',p+'转发数'])
   if(state.id==='weverse')pairFields(['翻译',p+'翻译'],['回复数',p+'回复数'])
@@ -1082,6 +1110,7 @@ function commentFields(){
   const n=Math.max(0,...ids)+1,p=prefix(n,state)
   setReplies(state,[...ids,n])
   Object.assign(v,{[p+'昵称']:'访客 '+n,[p+'用户名']:'user'+n,[p+'时间']:'刚刚',[p+'点赞']:'0',[p+'发言']:''})
+  if(state.id==='cloudtalk')v[p+'徽章']='SVIP · 柒'
   applyNames();refresh()
   const input=fieldsNode.querySelector('[data-key="'+p+'发言"]')
   input.focus({preventScroll:true});input.scrollIntoView({block:'center'})
@@ -1218,7 +1247,7 @@ function maskWords(){
  const words=(privacy.words||'').split(/\r?\n/)
  for(const id of ['char','user'])if(privacy[id])words.push(...seen[id])
  if(privacy.alias)for(const [key,value] of Object.entries(state.values)){
-  if(/^(署名|用户名|对方昵称|第二条昵称|第二条账号|借阅人|收件人|邮箱|评论[a-z]*\d+(昵称|用户名))$/.test(key)&&value)words.push(String(value))
+  if(/^(署名|用户名|对方昵称|第二条昵称|第二条账号|借阅人|收件人|邮箱|评论[a-z]*\d+(昵称|用户名|回复对象))$/.test(key)&&value)words.push(String(value))
  }
  return words.filter(w=>w.trim())
 }

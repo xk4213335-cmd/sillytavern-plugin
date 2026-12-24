@@ -1,6 +1,14 @@
 // Artwork is generated on demand. Default and uploaded images use the same
 // photo layout, selection and PNG compositor (including iOS).
 const originals={
+ springfilm:{画面一:hills,画面二:flight,画面三:lake,画面四:few},
+ springfile:{小景:hills},bloomstory:{画面一:daisy,画面二:white,画面三:dusk},
+ marginphoto:{旁注照片:white},windowcut:{取景照片:windowLight},
+ stackprint:{画面一:branches,画面二:windowLight,画面三:lake,画面四:winter},
+ skybirds:{画面一:shadow,画面二:flight,画面三:few},coastbook:{海岸照片:lake},
+ cutfilm:{切片上:branches,切片中:shadow,切片下:windowLight},
+ keepsake:{主照片:dusk,小照片:daisy},
+ photoinfo:{相册主图:lake},workspace:{页首照片:branches},
  mistlake:{湖景:lake},contents:{目录插图:branches},petals:{花枝:flowers},
  onair:{电台横幅:'art/winter.webp',黑胶唱片:vinyl,专辑封面:'mark.png'},
  transfer:{路线地图:route},
@@ -17,6 +25,9 @@ export function screenPhoto(id,k){
   const canvas=document.createElement('canvas')
   canvas.width=source===vinyl?540:source===poster?640:1200
   canvas.height=source===vinyl?540:source===poster?960:source===route?418:source===lake?400:source===branches?435:source===flowers?645:462
+  if([hills,daisy,white,dusk,windowLight,shadow,flight,few].includes(source)){
+   canvas.width=880;canvas.height=610
+  }
   const ctx=canvas.getContext('2d')
   source(ctx)
   cache.set(source,source===flowers?canvas.toDataURL():canvas.toDataURL('image/jpeg',.93))
@@ -226,4 +237,91 @@ function flowers(ctx){
   motif(x,y,a,k,leaf)
  }
  for(const args of [[990,154,.6,.56],[541,475,1,.73],[636,207,-.1,1.02],[325,133,.2,.77],[925,464,.5,1.22],[1101,462,2,.56],[711,549,.2,.5]])motif(...args,bloom)
+}
+
+// Small, replaceable plates. The same deterministic drawing serves all slots.
+function hills(ctx){
+ const rand=random(40)
+ fill(ctx,'#e2e3d9')
+ for(let layer=0;layer<6;layer++){
+  ctx.fillStyle=['#c3cbc0','#95ad91','#7f9361','#4b5943','#313e36','#17231e'][layer]
+  for(let x=0;x<880;x++){
+   const h=169+layer*70+69*Math.sin(layer*4+x*.005)+23*Math.cos(layer+x/59)
+   ctx.fillRect(x,h+rand()*9,2,620-h)
+  }
+ }
+ grain(ctx,23)
+}
+function flight(ctx,count=13){
+ fill(ctx,count===13?'#caccce':'#e7e8de')
+ const rand=random(537)
+ for(let i=0;i<count;i++){
+  ctx.save()
+  const size=rand()*.8+.3
+  ctx.translate(274+rand()*346,73+rand()*462)
+  ctx.rotate((rand()-.5)*2.6);ctx.scale(size,size)
+  ctx.fillStyle='#1f2122'
+  ctx.fill(new Path2D('M0 0 Q-24 -43 -71 -28 L-49 -20 L-63 -20 Q-35 -16 -8 6 L-6 19 L9 17 L4 6 Q31 -14 65 -17 L51 -20 L68 -27 Q19 -41 0 0Z'))
+  ctx.restore()
+ }
+ grain(ctx,38)
+}
+function few(ctx){flight(ctx,3)}
+function daisy(ctx,seed=14){
+ const rand=random(seed)
+ const wall=ctx.createLinearGradient(0,0,800,600)
+ wall.addColorStop(0,'#676664');wall.addColorStop(.6,'#34383a');wall.addColorStop(1,'#7d837b')
+ fill(ctx,wall)
+ for(let i=0;i<50;i++){
+  ctx.fillStyle=rand()>.5?'#cbddbc10':'#0d0b1c18'
+  ctx.beginPath();ctx.ellipse(rand()*880,rand()*610,26+rand()*80,5+rand()*34,rand()*6,0,6.29);ctx.fill()
+ }
+ for(let i=0;i<8;i++){
+  ctx.save()
+  const x=i===7?452:rand()*870,y=i===7?292:rand()*590,r=i===7?111:rand()*75+33
+  ctx.translate(x,y)
+  ctx.strokeStyle='#a7ae908a';ctx.lineWidth=4
+  ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(120,290,54,720);ctx.stroke()
+  ctx.rotate(rand()*5);ctx.scale(1,.47+rand()*.49)
+  const petal=ctx.createLinearGradient(0,0,0,-r)
+  petal.addColorStop(0,'#858187');petal.addColorStop(.49,i%3&&seed!==89?'#c6bdc6':'#deded5');petal.addColorStop(1,seed===155?'#baa9bd':'#f2f1ea')
+  ctx.fillStyle=petal
+  for(let j=0;j<15;j++){
+   ctx.rotate(.4188)
+   ctx.beginPath();ctx.ellipse(0,-r*.56,r*(.1+rand()*.06),r*(.42+rand()*.12),.08*rand(),0,Math.PI*2);ctx.fill()
+  }
+  circle(ctx,0,0,r*.2,'#aba48e')
+  for(let j=0;j<115;j++)circle(ctx,(rand()-.5)*r*.27,(rand()-.5)*r*.28,2,'#5a534655')
+  ctx.restore()
+ }
+ grain(ctx,32)
+}
+function white(ctx){daisy(ctx,89)}
+function dusk(ctx){daisy(ctx,155)}
+function windowLight(ctx){
+ fill(ctx,'#232322')
+ const light=ctx.createLinearGradient(0,0,100,600)
+ light.addColorStop(0,'#eee');light.addColorStop(.6,'#999b9b');light.addColorStop(1,'#636567')
+ ctx.fillStyle=light;ctx.fillRect(288,92,375,387)
+ ctx.fillStyle='#515253'
+ for(let x=287;x<=670;x+=123)ctx.fillRect(x,92,7,388)
+ for(const y of [94,287,370,390])ctx.fillRect(288,y,375,7)
+ ctx.fillStyle='#777';ctx.fillRect(0,479,880,131)
+ ctx.fillStyle='#fff5';ctx.fill(new Path2D('M288 479L663 479L545 625L27 625Z'))
+ for(let i=0;i<7;i++){
+  ctx.fillStyle=['#6e6f6e','#ddd9','#aeacac','#eeee','#b3b3b3','#e6e6e6','#989898'][i]
+  const x=198+i*23
+  ctx.beginPath();ctx.moveTo(x,46);ctx.bezierCurveTo(x+18,225,x-125,390,x-6,511)
+  ctx.lineTo(x+42,513);ctx.bezierCurveTo(x-38,390,x+66,195,x+32,46);ctx.fill()
+ }
+ grain(ctx,24)
+}
+function shadow(ctx){
+ fill(ctx,'#b3b5b3')
+ for(let i=0;i<22;i++){
+  ctx.fillStyle='#10101117'
+  ctx.fill(new Path2D('M0 0L463 0 Q379 274 112 418 L0 470 Z M432 610 Q609 299 880 214 L880 610 Z'))
+  ctx.translate(-3,1)
+ }
+ grain(ctx,26)
 }

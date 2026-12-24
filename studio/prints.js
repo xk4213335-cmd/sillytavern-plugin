@@ -1,4 +1,4 @@
-import {panels,panelInk,panelSeeds,composePanel} from './panels.js?v=22'
+import {panels,panelInk,panelSeeds,composePanel} from './panels.js?v=23'
 
 export const prints={
  tilt:['斜光书摘','暖纸 · 斜拍引句','Quote','文字',['正文','出处'],{}],

@@ -1,6 +1,6 @@
 import {mix} from './colors.js?v=16'
-import {commentsOn} from './paper.js?v=22'
-import {replies,prefix} from './discussions.js?v=22'
+import {commentsOn} from './paper.js?v=23'
+import {replies,prefix} from './discussions.js?v=23'
 import {parseRatio} from './aspects.js?v=20'
 
 export const panels={
@@ -9,7 +9,7 @@ export const panels={
  translate:['翻译收藏','Translate · 双语对照','Languages','界面',['语言对','原文栏','正文','译文栏','译文','读音'],{}],
  contextmenu:['日记长按菜单','Journal · 毛玻璃操作菜单','Bookmark','界面',['正文','日记日期'],{背景图:1}],
  xdual:['推特译文双图','X · 翻译 / 并排照片','Images','社交',['署名','用户名','翻译来源','正文','译帖时间','译帖查看量'],{头像:1,首图:.89,次图:.89}],
- airdrop:['隔空投送','AirDrop · 雾面接收卡','Radio','界面',['署名','投送说明','正文','拒绝按钮','接收按钮'],{头像:1,投送图片:1.4,背景图:.8}],
+ airdrop:['隔空投送','AirDrop · 雾面接收卡','Radio','界面',['署名','投送说明','投送文件名','文件信息','正文','拒绝按钮','接收按钮'],{头像:1,投送图片:1.4,背景图:.8}],
  calendar:['日历日程','Calendar · 一周与时间轴','Calendar','界面',['日程日期','时段起点','地点','标题','正文','日历名称','署名'],{日程照片:2.36,头像:1}]
 }
 export const panelSeeds={
@@ -17,12 +17,12 @@ export const panelSeeds={
  评论xchain1昵称:'Guest',评论xchain1用户名:'user',评论xchain1时间:'12h',评论xchain1点赞:'22',评论xchain1回复数:'1',评论xchain1转发数:'3',
  语言对:'Korean - Chinese',原文栏:'Chinese (Mandarin, Simplified)',译文栏:'Korean',读音:'',日记日期:'Sunday, Jan 18',
  翻译来源:'英语',译帖时间:'上午12:16 · 2026年7月31日',译帖查看量:'67.2万',
- 投送说明:'想与你分享一份备忘录',拒绝按钮:'拒绝',接收按钮:'接受',
+ 投送说明:'想与你分享一份备忘录',投送文件名:'기억의 조각',文件信息:'TXT   /   01',拒绝按钮:'拒绝',接收按钮:'接受',
  日程日期:'2026-12-19',时段起点:'17:00',日历名称:'Personal'
 }
 export const panelInk={
  reminder:['#f6f6f7','#0b0b0c'],translate:['#f6f6f6','#0c0c0c'],contextmenu:['#c6c6c7','#080809'],
- airdrop:['#bfccda','#182133'],calendar:['#fafafb','#13161b'],xchain:['#ffffff','#101921'],xdual:['#ffffff','#101921']
+ airdrop:['#d6d6d6','#151515'],calendar:['#fafafb','#13161b'],xchain:['#ffffff','#101921'],xdual:['#ffffff','#101921']
 }
 export function composePanel(s,c,has,{d,row,fill,glyph:g,img,text,word:w,span}){
  const {id,values:v,night}=s
@@ -62,16 +62,25 @@ export function composePanel(s,c,has,{d,row,fill,glyph:g,img,text,word:w,span}){
    row(field('日记日期',32)+fill+g('Ellipsis',64),'margin-top:46px;border-top:'+rule+';padding-top:11px;color:'+gray),
    'padding-bottom:19px;box-shadow:0 6px 31px #0003,0 21px 80px #0001')+
    d('margin:45px auto 0;width:688px;background:'+glass+';border-radius:36px;overflow:hidden',
-    option('Edit','Pencil')+option('Bookmark','Bookmark','border-top:'+rule)+option('Delete','Trash2','border-top:20px solid '+pale+';color:'+gray)))
+    option('Edit','Pencil')+option('Bookmark','Bookmark','border-top:'+rule)+option('Delete','Trash2','border-top:'+rule+';color:'+gray)))
  }
  if(id==='airdrop'){
-  const photo=has('投送图片')?d('margin-top:35px',img('投送图片',740,529,30)):''
-  const rings=d('background:repeating-radial-gradient(circle,transparent 0 37px,'+blue+'37 38px 40px);border-radius:50%;width:324px;height:324px;display:grid;place-items:center;margin:auto',face(170))
-  return d('padding:140px 110px;min-height:1300px;display:flex;align-items:center',
-   panel(rings+f(58,'AirDrop')+row(field('署名',36)+field('投送说明',35),'justify-content:center;gap:9px;flex-wrap:wrap;margin-top:15px')+
-    photo+body(37,'margin:44px 0 68px;text-align:'+(s.align||'center'))+
-    row(flex(field('拒绝按钮',42,'padding:37px 0;border-right:'+rule))+flex(field('接收按钮',42)),'gap:0;border-top:'+rule+';margin:0 -60px;color:'+blue),
-    'width:100%;padding:34px 60px 0;text-align:center;border-radius:72px;background:'+glass+';box-shadow:0 28px 86px #1c29432b,inset 0 2px #ffffff7d'))
+  const hair='2px solid '+fg+'26'
+  const top=row(g('Radio',42)+' NEARBY'+fill+g('LockKeyhole',30)+' 연락처만','letter-spacing:4px;font-size:26px;padding:0 12px 44px')
+  const radar=d('position:relative;width:306px;height:306px;display:grid;place-items:center;margin:auto;border-radius:50%;border:'+hair+';background:repeating-radial-gradient(circle,transparent 0 35px,'+fg+'32 36px 37px)',
+   d('position:absolute;top:18px;right:60px;background:currentColor;width:15px;height:15px;border-radius:50%','')+
+   d('border:7px solid '+card+';border-radius:50%;box-shadow:0 9px 37px #0002',face(174))+
+   d('position:absolute;bottom:45px;right:48px',button('ArrowDown',59)))
+  const photo=has('投送图片')?d('margin:34px auto 0;width:740px',img('投送图片',740,529,23)):''
+  const file=row(g(has('投送图片')?'Image':'FileText',40)+flex(field('投送文件名',33,'text-align:left'))+field('文件信息',25,'letter-spacing:3px;opacity:.7'),'border-bottom:'+hair+';padding-bottom:23px')
+  const preview=d('margin:43px 0 0;padding:31px 34px 44px;background:'+fg+'09;border:1px solid '+fg+'19;border-radius:36px',file+photo+body(37,'margin-top:32px;text-align:'+(s.align||'left')))
+  const action=(key,yes)=>flex(row(g(yes?'Check':'X',39)+field(key,37),'justify-content:center;padding:25px;border-radius:70px;'+(yes?'background:'+fg+';color:'+card:'border:'+hair)))
+  return d('padding:112px 77px 96px;min-height:1340px',top+
+   panel(radar+f(60,'AirDrop','margin:15px 0 11px;letter-spacing:-1px')+
+    row(field('署名',36)+field('投送说明',34,'opacity:.72'),'justify-content:center;gap:12px;flex-wrap:wrap')+preview+
+    row(action('拒绝按钮',false)+action('接收按钮',true),'margin-top:40px;gap:32px'),
+    'padding:52px 57px;text-align:center;border-radius:68px;background:'+glass+';box-shadow:0 28px 86px #0002,inset 0 2px #ffffff66')+
+   row(g('Asterisk',30)+' AIRDROP   /   공유'+fill+'01 — 01'+g('Ellipsis',45),'margin:52px 12px 0;letter-spacing:3px;font-size:25px;opacity:.7'))
  }
  if(id==='calendar'){
   const date=new Date(v.日程日期+'T12:00:00Z')
