@@ -1,6 +1,6 @@
 import {mix} from './colors.js?v=16'
 import {parseRatio} from './aspects.js?v=20'
-import {commentsOn} from './paper.js?v=23'
+import {commentsOn} from './paper.js?v=25'
 import {replies,prefix} from './discussions.js?v=23'
 
 export const archive={

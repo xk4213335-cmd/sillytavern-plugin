@@ -1,8 +1,8 @@
-import {cloud,cloudPalette} from './cloud.js?v=23'
+import {cloud,cloudPalette} from './cloud.js?v=25'
 import {replies,prefix} from './discussions.js?v=23'
 import {presets,parseRatio} from './aspects.js?v=20'
-import {commentsOn} from './paper.js?v=23'
-import {editions,extra,inkPaper} from './editions.js?v=23'
+import {commentsOn} from './paper.js?v=25'
+import {editions,extra,inkPaper} from './editions.js?v=25'
 import {colors,lum,mix,readable} from './colors.js?v=16'
 // Built-ins have string IDs, leaving existing numbered HTML projects intact.
 export const networks = {

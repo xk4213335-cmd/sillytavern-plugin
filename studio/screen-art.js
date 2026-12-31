@@ -1,15 +1,13 @@
 // Artwork is generated on demand. Default and uploaded images use the same
 // photo layout, selection and PNG compositor (including iOS).
 const originals={
- springfilm:{画面一:hills,画面二:flight,画面三:lake,画面四:few},
- springfile:{小景:hills},bloomstory:{画面一:daisy,画面二:white,画面三:dusk},
+ bloomstory:{画面一:daisy,画面二:white,画面三:dusk},
  marginphoto:{旁注照片:white},windowcut:{取景照片:windowLight},
  stackprint:{画面一:branches,画面二:windowLight,画面三:lake,画面四:winter},
  skybirds:{画面一:shadow,画面二:flight,画面三:few},coastbook:{海岸照片:lake},
  cutfilm:{切片上:branches,切片中:shadow,切片下:windowLight},
- keepsake:{主照片:dusk,小照片:daisy},
  photoinfo:{相册主图:lake},workspace:{页首照片:branches},
- mistlake:{湖景:lake},contents:{目录插图:branches},petals:{花枝:flowers},
+ mistlake:{湖景:lake},contents:{目录插图:branches},petals:{飞鸟:swifts},
  onair:{电台横幅:'art/winter.webp',黑胶唱片:vinyl,专辑封面:'mark.png'},
  transfer:{路线地图:route},
  cinelog:{电影海报:poster},
@@ -17,20 +15,20 @@ const originals={
 }
 export const originalPhoto=(id,k)=>Object.hasOwn(originals[id]||{},k)
 const cache=new Map()
-export function screenPhoto(id,k){
+export function screenPhoto(id,k,night=false){
  if(!originalPhoto(id,k))return ''
- const source=originals[id][k]
+ const source=originals[id][k]===swifts&&night?moonSwifts:originals[id][k]
  if(typeof source==='string')return source
  if(!cache.has(source)){
   const canvas=document.createElement('canvas')
   canvas.width=source===vinyl?540:source===poster?640:1200
-  canvas.height=source===vinyl?540:source===poster?960:source===route?418:source===lake?400:source===branches?435:source===flowers?645:462
-  if([hills,daisy,white,dusk,windowLight,shadow,flight,few].includes(source)){
+  canvas.height=source===vinyl?540:source===poster?960:source===route?418:source===lake?400:source===branches?435:[swifts,moonSwifts].includes(source)?645:462
+  if([daisy,white,dusk,windowLight,shadow,flight,few].includes(source)){
    canvas.width=880;canvas.height=610
   }
   const ctx=canvas.getContext('2d')
   source(ctx)
-  cache.set(source,source===flowers?canvas.toDataURL():canvas.toDataURL('image/jpeg',.93))
+  cache.set(source,[swifts,moonSwifts].includes(source)?canvas.toDataURL():canvas.toDataURL('image/jpeg',.93))
  }
  return cache.get(source)
 }
@@ -203,54 +201,28 @@ function branches(ctx){
  twig(1315,140,251,3.05,9);twig(-100,-65,224,.84,8);twig(1250,377,172,3.75,7)
  grain(ctx,24)
 }
-function flowers(ctx){
- // Fine ink contours, tapered leaves, paired veins and radial stamens.
- const rand=random(921)
- ctx.strokeStyle='#6b6b6baf';ctx.lineWidth=1.35
- function draw(path){ctx.stroke(new Path2D(path))}
- function motif(x,y,a,k,fn){
-  ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(k,k);fn();ctx.restore()
+function moonSwifts(ctx){swifts(ctx,true)}
+function swifts(ctx,night=false){
+ // A transparent ink drawing, with the same contours in the dark edition.
+ const pose=[
+  'M-12 0 Q-46 -31 -113 -40 C-64 -44 -27 -33 -3 -12 Q6 -20 15 -13 L27 -12 L17 -6 Q13 0 4 2 C-4 27 -43 42 -97 45 Q-43 30 -21 9 L-58 20 L-34 6 L-60 3 Z',
+  'M-16 7 Q-53 -10 -72 -74 Q-29 -29 -6 -11 Q5 -18 13 -11 L24 -8 L14 -5 Q10 2 2 3 Q-2 31 -58 63 Q-29 27 -27 13 L-58 22 L-37 9 L-60 3 Z',
+  'M-19 4 Q-54 -14 -93 -12 Q-65 -27 -35 -23 L-62 -63 Q-25 -40 -3 -12 Q7 -20 16 -12 L25 -11 L15 -5 Q11 2 0 4 L-24 11 L-61 20 L-37 8 L-61 6 Z'
+ ].map(path=>new Path2D(path))
+ const flock=[
+  [113,512,.32,-.28,2,.38],[208,416,.47,-.19,0,.5],[300,522,.42,-.38,1,.47],
+  [385,362,.84,-.15,1,.73],[467,461,.52,-.42,2,.58],[559,265,.57,.12,0,.51],
+  [672,389,1.26,-.36,0,.91],[758,174,.48,-.1,1,.55],[873,261,.88,-.49,2,.76],
+  [985,116,.68,-.16,0,.64],[1050,215,.31,-.34,1,.45],[1136,81,.29,-.3,2,.32]
+ ]
+ for(const [x,y,size,angle,index,alpha] of flock){
+  ctx.save()
+  ctx.translate(x,y);ctx.rotate(angle);ctx.scale(size,size)
+  ctx.globalAlpha=alpha
+  ctx.fillStyle=night?'#ecedf0':'#50545b';ctx.fill(pose[index])
+  ctx.strokeStyle=night?'#fbfbfc':'#2c3036';ctx.lineWidth=1.6;ctx.stroke(pose[index])
+  ctx.restore()
  }
- function leaf(){
-  draw('M0 0 Q47 -58 140 -21 Q106 -20 84 -6 Q41 20 0 0 M0 0 Q55 -19 126 -21')
-  ctx.lineWidth=.95
-  for(let i=0;i<8;i++){
-   const t=i*12+8,h=Math.sin(t/128*Math.PI)
-   ctx.beginPath();ctx.moveTo(t,-t*.225);ctx.quadraticCurveTo(t+5,-t*.24-14*h,t+22,-t*.25-20*h)
-   ctx.moveTo(t,-t*.225);ctx.quadraticCurveTo(t+9,-t*.19+9*h,t+15,-t*.19+15*h);ctx.stroke()
-  }
- }
- function bloom(){
-  for(let i=0;i<6;i++)motif(0,0,i*1.047+rand()*.17,.71+rand()*.42,()=>{
-   draw('M0 0 C-19 -25 -63 -29 -48 -87 C-32 -108 -23 -86 -10 -102 Q3 -116 16 -106 C79 -132 63 -34 0 0 M0 -9 Q-3 -50 -31 -81 M3 -5 Q31 -49 20 -89')
-   for(let j=0;j<9;j++){
-    ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(j-6,-22,6*j-24,-27-rand()*51);ctx.stroke()
-   }
-  })
-  for(let j=0;j<31;j++){
-   const a=rand()*6.28,l=rand()*25+9,x=Math.cos(a)*l,y=Math.sin(a)*l
-   ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(x,y);ctx.stroke();circle(ctx,x,y,2,'#747474b0')
-  }
- }
- draw('M1127 592 Q909 550 777 340 C616 104 302 77 97 297 M1128 597 Q905 563 769 346 C605 98 284 99 96 305 M910 484 Q843 228 1003 125 M806 387 Q558 319 502 529 M638 213 Q551 206 437 55 M327 165 Q96 207 62 468 M870 479 Q739 471 695 566 M965 526 Q1057 436 1100 475')
- for(const [x,y,a,k] of [[115,276,-1.68,.6],[123,269,2,.8],[171,231,-2.3,.67],[260,186,-2.2,.92],[270,190,2.2,.8],[397,148,-2.72,.7],[518,150,-2,.8],[495,175,2,.85],[553,192,1.45,.52],[789,363,-1.5,.94],[812,392,-.89,.83],[682,381,3.25,.84],[632,390,1.45,.7],[731,362,2.1,.71],[754,362,2.65,.62],[782,480,2,.84],[896,396,-1.7,1],[913,302,-.62,.81],[920,243,-2,.8],[933,220,-.31,.56],[956,180,-1.7,.6],[991,506,-.8,1],[1030,473,-.2,.69],[1116,586,-.42,.47],[101,344,1.57,.76],[137,293,2.78,.81]]){
-  motif(x,y,a,k,leaf)
- }
- for(const args of [[990,154,.6,.56],[541,475,1,.73],[636,207,-.1,1.02],[325,133,.2,.77],[925,464,.5,1.22],[1101,462,2,.56],[711,549,.2,.5]])motif(...args,bloom)
-}
-
-// Small, replaceable plates. The same deterministic drawing serves all slots.
-function hills(ctx){
- const rand=random(40)
- fill(ctx,'#e2e3d9')
- for(let layer=0;layer<6;layer++){
-  ctx.fillStyle=['#c3cbc0','#95ad91','#7f9361','#4b5943','#313e36','#17231e'][layer]
-  for(let x=0;x<880;x++){
-   const h=169+layer*70+69*Math.sin(layer*4+x*.005)+23*Math.cos(layer+x/59)
-   ctx.fillRect(x,h+rand()*9,2,620-h)
-  }
- }
- grain(ctx,23)
 }
 function flight(ctx,count=13){
  fill(ctx,count===13?'#caccce':'#e7e8de')

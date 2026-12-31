@@ -129,3 +129,27 @@ body.collaging article,body.developing article{display:none}
 .asset-block:not(.avatar-asset) .asset img{object-fit:contain}
 #designSearch{font-size:16px;flex:none;background:var(--soft);border:1px solid var(--line);border-radius:13px;padding:11px 14px;width:100%;margin:1px 0 14px;color:var(--ink)}
 .asset-head .recrop{border:1px solid var(--line);padding:6px 11px;border-radius:20px;background:var(--soft);font-size:12px;color:var(--fg)}
+
+/* First visit and on-demand notice */
+#bulletinButton{width:38px;height:40px;border-radius:50%;padding:8px}
+#bulletinButton svg{width:20px;height:20px}
+#paperlyBulletin{width:min(400px,calc(100vw - 30px));padding:22px 24px 24px;max-height:88dvh;overscroll-behavior:contain;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:26px}
+#paperlyBulletin::backdrop{background:rgba(20,22,32,.29);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.bulletinBrand,.bulletinRule,.bulletinCredit{display:flex;align-items:center;gap:10px}
+.bulletinBrand span{font:20px Georgia,serif;letter-spacing:.03em}
+.bulletinBrand small{font:10px system-ui;letter-spacing:.2em;color:var(--muted);padding-left:11px;border-left:1px solid var(--line)}
+.bulletinBrand button{margin:-5px -6px -5px auto;padding:8px;width:36px;border-radius:50%}
+#paperlyBulletin h2{margin:20px 0 15px;font-size:22px;letter-spacing:.03em}
+#paperlyBulletin h3{font-size:14px;letter-spacing:.04em;margin:19px 0 6px}
+#paperlyBulletin p{font-size:13.5px;line-height:1.75;letter-spacing:.01em;margin:5px 0 0;color:var(--fg);opacity:.81}
+#paperlyBulletin .bulletinRule{background:var(--soft);padding:14px;border-radius:16px;align-items:flex-start;gap:9px}
+.bulletinRule svg{margin-top:2px}
+.bulletinCredit{flex-wrap:wrap;gap:5px 12px;font-size:13px;padding:10px 0 17px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+#paperlyBulletin .primary{margin-top:20px;min-height:44px}
+@media(max-width:390px){
+ #bulletinButton{width:33px}
+ .utilities #account{margin-left:3px}
+ .utilities #account span{max-width:18vw}
+ #paperlyBulletin{padding:16px 19px 18px}
+}
+@media(max-width:350px){.utilities #account span{display:none}.utilities #account{padding:5px}}

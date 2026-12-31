@@ -1,11 +1,9 @@
 // One editorial composition per template. Image slots never share an upload.
-import {mix,readable} from './colors.js?v=16'
+import {mix} from './colors.js?v=16'
 const page=(name,sub,keys,photos)=>[name,sub,'BookOpen','文稿',keys,photos]
 const frames=['画面一','画面二','画面三','画面四']
 const group=(num,ratio)=>Object.fromEntries(frames.slice(0,num).map(k=>[k,ratio]))
 export const pages={
- springfilm:page('春信四格','Letter from Spring · 横向底片',['春信抬头','春信尾词','正文','页脚'],group(4,1.78)),
- springfile:page('春日资料卡','竖排侧记 / 手札',['春信抬头','春信尾词','署名','资料标签','侧记','段首符号','正文'],{小景:1.78}),
  bloomstory:page('年少无名','雾面花影 / 三格横幅',['标题','花影落款','正文','译文'],group(3,1.84)),
  marginphoto:page('花序旁注','角标与细线 / 横版图文',['段首符号','正文','题记','图注'],{旁注照片:1.69}),
  windowcut:page('初遇取景框','First · 方形画页',['扉页英文','标题','题记','正文','译文','底部题签'],{取景照片:1.55}),
@@ -13,17 +11,15 @@ export const pages={
  skybirds:page('飞鸟三联画','竖幅底片 / 双侧题签',['标题','英文署名','左题签','右题签','画面注释','正文','译文'],group(3,.7)),
  coastbook:page('沿海长卷','纵向刊名 / 海岸札记',['长卷刊名','段首符号','标题','正文','译文','图注'],{海岸照片:.8}),
  cutfilm:page('未央切片','三段错位 / 右栏文字',['题记','章节','段首符号','正文','日期'],{切片上:4.5,切片中:4.5,切片下:4.5}),
- keepsake:page('黑白剪贴簿','留白书页 / 影像索引',['剪贴刊名','标题','题记','正文','译文','印字','图注'],{主照片:.67,小照片:1})
 }
 export const pageSeeds={
- 春信抬头:'Letter from',春信尾词:'Spring',资料标签:'17 · ENFP · 火象狮子',侧记:'',段首符号:'J:',花影落款:'',图注:'',扉页英文:'First,',底部题签:'',
- 年表一:'初春',年表二:'长夏',年表三:'秋分',年表四:'冬至',左题签:'',右题签:'',画面注释:'鳥會   /   離開   /   天空嗎',长卷刊名:'Young and unknown',剪贴刊名:'YOUNG AND UNKNOWN',印字:'夏'
+ 段首符号:'J:',花影落款:'',图注:'',扉页英文:'First,',底部题签:'',
+ 年表一:'初春',年表二:'长夏',年表三:'秋分',年表四:'冬至',左题签:'',右题签:'',画面注释:'鳥會   /   離開   /   天空嗎',长卷刊名:'Young and unknown'
 }
 export function composePage(s,c,has,{d,row,fill,word:w,img,text}){
  const {id,values:v}=s
  const fg=s.color||c.fg,bg=s.bg||c.bg
  const soft=mix(bg,fg,.075),muted=mix(fg,bg,.42),line='2px solid '+mix(fg,bg,.23),fine='2px solid '+mix(fg,bg,.58)
- const spring=s.tint?c.accent:readable('#8da54c',bg,3.1)
  const f=(n,value,css='')=>d('font-size:'+n+'px;line-height:1.55;'+css,value)
  const field=(k,n,css)=>v[k]?f(n,w(k),css):''
  const body=(size=34,css='')=>text(size,'line-height:'+(s.leading??1.83)+';'+css)
@@ -37,23 +33,7 @@ export function composePage(s,c,has,{d,row,fill,word:w,img,text}){
   const height=Math.max(h,Math.ceil(length/2)*(n+4)*s.size/100)
   return field(k,n,'writing-mode:vertical-rl;max-height:'+height+'px;line-height:1.83;letter-spacing:3px')
  }
- const stem=d('width:15px;height:43px;background:'+spring+'4a','')
- const title=row(stem+f(35,'– '+w('春信抬头')+' <span style="color:'+spring+'">'+w('春信尾词')+'</span> –')+stem,'gap:14px;justify-content:center')
  const slices=(num,width,r=0)=>frames.slice(0,num).map(k=>pic(k,width,r)).join('')
- if(id==='springfilm'){
-  const cell=k=>d('padding:23px;border-left:'+line+';border-right:'+line,pic(k,155,8))
-  return d('padding:116px 61px 87px',title+center(31,'margin:64px 35px 76px')+
-   row(frames.map(cell).join(''),'min-height:132px;justify-content:center;gap:0;border:'+line+';box-shadow:inset 3px 0 26px #0001')+
-   field('页脚',20,'text-align:right;letter-spacing:5px;color:'+muted+';margin-top:47px;padding-top:27px;border-top:'+line))
- }
- if(id==='springfile'){
-  const box=(left,right)=>row(d('border-right:'+line+';width:284px;display:grid;place-items:center;padding:23px 0;flex:none',left)+flex(right),'align-items:stretch;gap:0')
-  const meta=row(f(31,'≫ '+w('署名'),'color:'+spring)+field('资料标签',28),'gap:12px;justify-content:flex-end;margin:27px 0 0')
-  const heading=box(pic('小景',230,11),d('padding:24px 35px',title+meta))
-  const aside=side('侧记',24,350)||side('春信尾词',24,350)
-  const article=field('段首符号',25,'width:fit-content;max-width:100%;background:'+spring+'39;padding:0 30px 0 7px')+body(33,'margin-top:32px;line-height:'+(s.leading??2.1))
-  return d('margin:88px 61px;border:'+line,heading+d('border-top:'+line,box(aside,d('padding:33px 34px 65px;min-height:390px',article))))
- }
  if(id==='bloomstory'){
   const shadow=d('position:absolute;left:0;right:0;top:0;height:400px;background:radial-gradient(ellipse at 23% 44%,#fff6,transparent 50%),linear-gradient(165deg,'+fg+'27,transparent);pointer-events:none','')
   const flower=(x,y,n)=>d('position:absolute;left:'+x+'px;top:'+y+'px;opacity:.19',
@@ -108,13 +88,5 @@ export function composePage(s,c,has,{d,row,fill,word:w,img,text}){
   return d('padding:95px 42px',row(hair()+field('题记',23,'max-width:760px')+hair())+
    row(d('width:405px',strips)+side('章节',25,346)+flex(d('padding:20px 32px;border-right:'+fine,tag('段首符号')+body(26,'margin:18px 0')+field('日期',22,'opacity:.67'))),
    'padding:25px 22px 25px 0;margin-top:39px;gap:24px;background:linear-gradient(90deg,transparent 19%,'+soft+' 19%);border-bottom:'+fine))
- }
- if(id==='keepsake'){
-  const note=d('background:'+bg+';padding:43px 31px;width:424px;border-top:5px solid',tag('剪贴刊名')+field('标题',42,'margin-top:53px')+body(29,'margin-top:21px')+
-   field('译文',21,'border-top:'+fine+';padding-top:35px;margin-top:33px')+field('题记',22,'margin-top:41px'))
-  const seal=field('印字',52,'width:fit-content;max-width:131px;padding:3px 21px;background:'+fg+';color:'+bg+';transform:rotate(-11deg);text-align:center;margin:25px 0 0 auto')
-  const photo=d('border:2px solid;width:332px;padding:0 12px 20px 0',d('margin:-34px 0 0 21px',pic('主照片',303)))
-  const inset=d('width:167px',field('图注',22,'text-align:right;margin-bottom:43px')+f(49,'↘')+pic('小照片',157))
-  return row(d('border-right:2px solid;padding:70px 24px 51px 29px',note+seal)+photo+inset,'background:linear-gradient(123deg,'+fg+'49,'+fg+'0a 49%,'+fg+'42);padding:44px 21px;gap:24px')
  }
 }

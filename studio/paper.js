@@ -51,6 +51,25 @@ export function illustrate(s,html){
  return html.slice(0,at)+parts.start.join('')+html.slice(at,-6).replace(copy('{{正文}}'),()=>parts.before.join('')+content+parts.after.join(''))+parts.end.join('')+'</div>'
 }
 export function restore(s){
+ // Retired layouts reopen on a compatible page. Never overwrite a custom slot.
+ const migrate=(from,to)=>{
+  for(const map of [s.pics,s.hiddenArt,s.ratios,s.styles]){
+   if(map&&Object.hasOwn(map,from)&&!Object.hasOwn(map,to)){
+    map[to]=map[from]
+    delete map[from]
+   }
+  }
+ }
+ migrate('petals:花枝','petals:飞鸟')
+ if(['springfilm','springfile','keepsake'].includes(s.id)){
+  const old=s.id
+  s.id=old==='springfile'?'marginphoto':'stackprint'
+  if(old==='springfile')migrate('springfile:小景','marginphoto:旁注照片')
+  else (old==='keepsake'?['主照片','小照片']:['画面一','画面二','画面三','画面四'])
+   .forEach((k,i)=>migrate(old+':'+k,'stackprint:画面'+'一二三四'[i]))
+  s.auto=true
+ }
+
  // Only earlier template-selected typefaces are reset. Explicit choices survive.
  if(s.paperDefault){delete s.font;delete s.paperDefault}
  if(s.id==='orbit'){

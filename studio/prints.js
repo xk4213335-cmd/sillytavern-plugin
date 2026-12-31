@@ -1,11 +1,11 @@
-import {panels,panelInk,panelSeeds,composePanel} from './panels.js?v=23'
+import {panels,panelInk,panelSeeds,composePanel} from './panels.js?v=25'
 
 export const prints={
  tilt:['斜光书摘','暖纸 · 斜拍引句','Quote','文字',['正文','出处'],{}],
  mistlake:['雾湖留白','横幅 · 双语引句','Image','艺术',['正文','译文','署名','英文署名'],{湖景:3}],
  ripple:['泪的涟漪','水纹 · 概念海报','Droplet','艺术',['主字','边题','题记','正文','译文','水纹注脚','索引词'],{}],
  contents:['翻页目录','斜拍书页 · 双章节','BookOpen','文字',['目录名','目录英文','上篇标题','上篇页码','正文','下篇标题','下篇页码','下篇摘要','页码'],{目录插图:2.76}],
- petals:['花枝扉页','花卉线描 · 竖题 / 首字下沉','Flower2','文字',['标题','章节','题记','正文'],{花枝:1.86}],
+ petals:['飞鸟扉页','飞鸟墨影 · 竖题 / 首字下沉','Bird','文字',['标题','章节','题记','正文'],{飞鸟:1.86}],
  stitched:['手缝诗集','棉线装订 · 书口与藏书印','BookMarked','文字',['书名','章节','标题','正文','署名','印文','页码'],{小插画:1.85}],
  librarycard:['借阅卡','图书馆 · 旧纸与日期戳','Library','文字',['馆藏栏','藏书编号','书名','署名','借阅人','借阅日期','归还日期','正文','馆藏印'],{}],
  ...panels
@@ -88,7 +88,7 @@ export function composePrint(s,c,has,helpers){
  if(id==='petals'){
   const title=row(f('标题',53,'width:1.1em;line-height:1.17')+f('章节',21,'width:1.1em;line-height:1.28;margin-top:80px'),'align-items:flex-start;gap:36px;max-width:250px')
   const cap='<style>.opening [data-copy]{display:block}.opening [data-copy]::first-letter{float:left;line-height:1;margin:0.05em .12em 0 0;font-size:2.9em}</style>'
-  return d('padding:92px 110px 117px;min-height:1080px',row(title+fill+d('width:610px',art('花枝',610)+f('题记',25,'padding-left:84px;line-height:1.99;margin-top:12px')),'align-items:flex-start;margin:0 0 88px 35px')+
+  return d('padding:92px 110px 117px;min-height:1080px',row(title+fill+d('width:610px',art('飞鸟',610)+f('题记',25,'padding-left:84px;line-height:1.99;margin-top:12px')),'align-items:flex-start;margin:0 0 88px 35px')+
    cap+'<div class="opening">'+text(30,'line-height:'+(s.leading??1.98))+'</div>')
  }
  if(id==='stitched'){

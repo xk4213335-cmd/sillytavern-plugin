@@ -1,15 +1,15 @@
-import {cloud,cloudSeeds,composeCloud} from './cloud.js?v=23'
-import {mono,monoSeeds,composeMono} from './mono.js?v=23'
-import {pages,pageSeeds,composePage} from './pages.js?v=23'
-import {prints,printSeeds,printInk,composePrint} from './prints.js?v=23'
-import {archive,archiveSeeds,composeArchive} from './archive.js?v=23'
+import {cloud,cloudSeeds,composeCloud} from './cloud.js?v=25'
+import {mono,monoSeeds,composeMono} from './mono.js?v=25'
+import {pages,pageSeeds,composePage} from './pages.js?v=25'
+import {prints,printSeeds,printInk,composePrint} from './prints.js?v=25'
+import {archive,archiveSeeds,composeArchive} from './archive.js?v=25'
 import {screens,screenSeeds,composeScreen} from './screens.js?v=20'
 import {screen as interfacePage} from './interfaces.js?v=16'
 import {editionRatio} from './aspects.js?v=20'
 import {lounge,loungeSeeds,loungePage} from './lounge.js?v=16'
 import {issues,issueColors,issueSeeds,composeIssue} from './issues.js?v=16'
 import {collection,moreSeeds,paperColors,composeEdition} from './collection.js?v=16'
-import {commentsOn,illustrate} from './paper.js?v=23'
+import {commentsOn,illustrate} from './paper.js?v=25'
 // title, subheading, Lucide mark, group, editable keys and image aspect ratios
 export const editions={
  ...cloud,...mono,...pages,...prints,...archive,...screens,...lounge,...issues,...collection,

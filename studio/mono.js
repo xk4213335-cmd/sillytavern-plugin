@@ -1,5 +1,5 @@
 import {mix} from './colors.js?v=16'
-import {screenPhoto} from './screen-art.js?v=23'
+import {screenPhoto} from './screen-art.js?v=25'
 
 const template=(name,sub,icon,fields,pics={})=>[name,sub,icon,'界面',fields,pics]
 export const mono={

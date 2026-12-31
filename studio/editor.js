@@ -1,8 +1,9 @@
-import {cloud,tones,layoutLyrics} from './cloud.js?v=23'
-import {stockDefaults} from './prints.js?v=23'
+import {setupBulletin} from './bulletin.js?v=25'
+import {cloud,tones,layoutLyrics} from './cloud.js?v=25'
+import {stockDefaults} from './prints.js?v=25'
 import {discussion,setReplies} from './discussions.js?v=23'
 import {paperLayer,leafPreview,printLeaf,indentParagraphs} from './leaf.js?v=23'
-import {originalPhoto,screenPhoto} from './screen-art.js?v=23'
+import {originalPhoto,screenPhoto} from './screen-art.js?v=25'
 import {redact} from './privacy.js'
 import {cropChoices,flexible,editionRatio,ratioLabel,parseRatio} from './aspects.js?v=20'
 import {positionProof,positionPhoto,svgURL,entrySize} from './geometry.js?v=23'
@@ -10,14 +11,14 @@ import {layered,backdrop,paintGlass} from './glass.js?v=23'
 import {applyFields,fieldStyle,changeStyle,familyOf,requests,forgetFont} from './typography.js?v=18'
 
 import {setupRoom} from './darkroom.js?v=16'
-import {paper,inserted,shapes,positions,mask,clip,artKeys,config,place,nextArt,restore,canComment,commentsOn,toggleReplies,typeStyle} from './paper.js?v=23'
-import {editions,edition,extra,seeds,isChat,chatIds,lineKey} from './editions.js?v=23'
+import {paper,inserted,shapes,positions,mask,clip,artKeys,config,place,nextArt,restore,canComment,commentsOn,toggleReplies,typeStyle} from './paper.js?v=25'
+import {editions,edition,extra,seeds,isChat,chatIds,lineKey} from './editions.js?v=25'
 import {swatches,mix,readable,lum} from './colors.js?v=16'
 import {fontStorage} from './local-fonts.js?v=18'
 
 import {setupCollage} from './collage.js?v=17'
 import {fonts,findFont,prepare,available,release,retain,stopWorker} from './fonts.js?v=18'
-import {networks,post,builtin,replies,prefix,amount,ratiosForPhotos,setting,proportion,isArt,isHead,defaults,badge,palette,profileTemplate,socialTemplate} from './social.js?v=23'
+import {networks,post,builtin,replies,prefix,amount,ratiosForPhotos,setting,proportion,isArt,isHead,defaults,badge,palette,profileTemplate,socialTemplate} from './social.js?v=25'
 import {load,readPhoto,cropEditor,cropRect} from './crop.js?v=16'
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const icon=name=>'<i data-lucide="'+name+'"></i>', icons=()=>lucide.createIcons()
@@ -86,18 +87,76 @@ function newProject(user){
 const localUser=await getLocal('guest-profile')
 if(localUser)guest={...guest,...localUser}
 const owner=()=>guest
-state=newProject(owner()).state
-const draftKey='paperly:tab:'+scopeId
-try{state.values.正文=sessionStorage.getItem(draftKey)||''}catch{}
-function checkpoint(){
- const text=state.values.正文||''
- try{
-  if(text&&text.length<=32000)sessionStorage.setItem(draftKey,text)
-  else sessionStorage.removeItem(draftKey)
- }catch{try{sessionStorage.removeItem(draftKey)}catch{}}
+// One layout per Tavern user, written atomically. Separate the photo payload so
+// long typing sessions don't repeatedly clone all imported images.
+const legacyKey='paperly:tab:'+scopeId
+const latestKey='last-layout',mediaKey='last-layout-photos'
+let roles={}, privacy={}, seen={char:new Set(),user:new Set()}
+let dirty=false,saveTimer,saveRevision=0,photoRefs,hasLayout=false
+const removeLegacy=()=>{try{sessionStorage.removeItem(legacyKey)}catch{}}
+function loadLast(){
+ if(!db)return Promise.resolve()
+ return new Promise(resolve=>{
+  const store=db.transaction('data').objectStore('data')
+  const item=store.get(latestKey),media=store.get(mediaKey)
+  store.transaction.oncomplete=()=>resolve(item.result&&{...item.result,pics:media.result||{}})
+  store.transaction.onabort=()=>resolve()
+ })
 }
-function queueDraft(){queueMicrotask(checkpoint)}
+let saved=await loadLast()
+if(saved?.state?.values){
+ state=restore({...saved.state,pics:saved.pics})
+ custom=saved.custom||[]
+ roles=saved.roles||{}
+ privacy=saved.privacy||{}
+ seen=saved.seen||seen
+ hasLayout=true
+ removeLegacy()
+}else{
+ state=newProject(owner()).state
+ try{state.values.正文=sessionStorage.getItem(legacyKey)||''}catch{}
+ if(state.values.正文)queueDraft()
+}
+saved=null
+function failedSave(revision){
+ if(revision!==saveRevision)return
+ photoRefs=null;dirty=true
+ $('#status').textContent='未保存'
+ notice('未能保留最近排版，请检查浏览器的存储权限和剩余空间')
+}
+function checkpoint(clear=false){
+ clearTimeout(saveTimer);saveTimer=null
+ if(!dirty&&!clear)return
+ const revision=++saveRevision
+ dirty=false
+ try{
+  const store=data(),tx=store.transaction
+  tx.onabort=()=>failedSave(revision)
+  tx.oncomplete=()=>{
+   if(revision!==saveRevision)return
+   removeLegacy()
+   if(!dirty)$('#status').textContent=clear?'':'仅保留最近一份'
+  }
+  if(clear){
+   store.delete(latestKey);store.delete(mediaKey);photoRefs=null
+   removeLegacy()
+  }else{
+   const {pics,...layout}=state
+   store.put({state:layout,custom,roles,privacy,seen},latestKey)
+   if(!photoRefs||Object.keys(pics).length!==Object.keys(photoRefs).length||
+     Object.keys(pics).some(k=>pics[k]!==photoRefs[k])){
+    store.put(pics,mediaKey)
+    photoRefs={...pics}
+   }
+  }
+ }catch{failedSave(revision)}
+}
+function queueDraft(){
+ dirty=true;hasLayout=true
+ saveTimer??=setTimeout(checkpoint,240)
+}
 window.addEventListener('pagehide',()=>{checkpoint();if(document.hidden)release()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint()})
 window.addEventListener('pageshow',e=>{if(e.persisted)preview()})
 const userFonts=await fontStorage(getLocal,writeLocal,scopeId)
 const prefKey='studio-prefs:'+scopeId
@@ -126,7 +185,7 @@ const picture=k=>slots(current()[3]).has(k)
 // Keep identically named slots in different templates independent.
 const slotKey=(s,k)=>(post(s)?'post':isChat(s)&&k!=='背景图'?'chats':s.id)+':'+k
 const photo=(s,k)=>s.pics[slotKey(s,k)]
-const src=(s,k)=>photo(s,k)?.url||roleAvatar(s,k)||screenPhoto(s.id,k)||(builtin(s)?(k==='头像'?(owner().avatar||logo):isHead(k)||s.id==='ig'&&k==='配图1'?logo:k==='封面图'?(s.night?nightCover:cover):''):'')
+const src=(s,k)=>photo(s,k)?.url||roleAvatar(s,k)||screenPhoto(s.id,k,s.night)||(builtin(s)?(k==='头像'?(owner().avatar||logo):isHead(k)||s.id==='ig'&&k==='配图1'?logo:k==='封面图'?(s.night?nightCover:cover):''):'')
 // Use the same 1080px layout and typography for measurement, preview and export.
 // The measuring document cannot run template scripts or load external resources.
 const ruler=document.createElement('iframe')
@@ -208,7 +267,7 @@ function render(s){
 
 let layout,showWhole=null
 function notice(t){let el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,2400)}
-function remember(){queueDraft();$('#status').textContent='临时编辑';back.push({...state,values:{...state.values},pics:{...state.pics}});if(back.length>(Object.keys(state.pics).length?16:36))back.shift();forward=[]}
+function remember(){queueDraft();$('#status').textContent='本机编辑';back.push({...state,values:{...state.values},pics:{...state.pics}});if(back.length>(Object.keys(state.pics).length?16:36))back.shift();forward=[]}
 function setPane(i){
  flushPreview()
  document.body.dataset.pane=i
@@ -1122,8 +1181,8 @@ $('#rename').onclick=()=>{
  const el=dialog.querySelector('input');el.value=state.name;el.select()
  dialog.querySelector('.primary').onclick=()=>{remember();state.name=el.value.trim()||'未命名作品';dialog.close();preview()}
 }
-$('#undo').onclick=()=>{queueDraft();$('#status').textContent='临时编辑';forward.push(state);state=back.pop();refresh()}
-$('#redo').onclick=()=>{queueDraft();$('#status').textContent='临时编辑';back.push(state);state=forward.pop();refresh()}
+$('#undo').onclick=()=>{queueDraft();$('#status').textContent='本机编辑';forward.push(state);state=back.pop();refresh()}
+$('#redo').onclick=()=>{queueDraft();$('#status').textContent='本机编辑';back.push(state);state=forward.pop();refresh()}
 function displayAccount(){
  const user=owner()
  $('#account span').textContent=user.name==='Guest'?'本机资料':user.name
@@ -1133,12 +1192,12 @@ function displayAccount(){
  $('#greeting').textContent=user.name
  $('#save').title='隐私打码'
 }
-function openSnapshot(snapshot){
+function openSnapshot(snapshot,clear=false){
  privacy={};seen={char:new Set(),user:new Set()};fieldKey=''
  release();request++;pendingFont++;clearTimeout(fontTimer)
  back=[];forward=[];tab=0;zoom=0;showWhole=null
  state=restore(snapshot.state);custom=snapshot.custom||[]
- queueDraft()
+ if(clear){hasLayout=false;checkpoint(true)}else queueDraft()
  $('#status').textContent=''
  receiveRoles(roles,true)
  $('#left').scrollTop=$('#right').scrollTop=$('#stage').scrollTop=0
@@ -1152,7 +1211,6 @@ function emptyProject(){
  next.custom=custom
  return next
 }
-let roles={}, privacy={}, seen={char:new Set(),user:new Set()}
 function identities(s){
  const other=s.speaker==='user'?'char':'user'
  const list=isChat(s)?
@@ -1205,7 +1263,7 @@ function castMenu(key='头像'){
   '<label id="stModeLabel">替换内容<select id="stMode"><option value="both">名字和头像</option><option value="name">只换名字</option><option value="avatar">只换头像</option></select></label>'+
   '<label id="stNameLabel">自定义名字<input type="text" id="stName" placeholder="填写显示名"></label>'+
   '<div class="stPair"><button id="stUpload">上传头像</button><button id="stCustom" class="primary">使用此名</button></div>'+
-  '<p>文字临时保留在本标签页，图片仅用于当次编辑。</p><button id="stClear">清空当前排版</button></div>')
+  '<p>本机仅保留最近一份文字排版，包含原文、配图和打码设置。</p><button id="stClear">清空当前排版</button></div>')
  const select=$('#stSlot')
  select.value=String(Math.max(0,active))
  const row=()=>rows[+select.value]
@@ -1240,7 +1298,7 @@ function castMenu(key='头像'){
  $('#stCustom').onclick=()=>apply('','name')
  $('#stClear').onclick=()=>{
   modal('清空当前排版？','<p>正文、配图、打码设置和撤销记录将一并清空。酒馆聊天不受影响。</p><button class="primary">确认清空</button>')
-  dialog.querySelector('.primary').onclick=()=>openSnapshot(emptyProject())
+  dialog.querySelector('.primary').onclick=()=>openSnapshot(newProject(owner()),true)
  }
 }
 function maskWords(){
@@ -1283,7 +1341,7 @@ function maskMenu(){
   }
  }
  function apply(next){
-  privacy=next
+  privacy=next;queueDraft()
   dialog.close();preview();setPane(1)
   if(maskWords().length&&!layout.hits)notice('当前画面没有匹配的文字，请核对打码列表')
  }
@@ -1454,7 +1512,7 @@ $('#upload').onclick=()=>{
  if(!html.includes('{{'))return notice('模板中需要至少一个 {{字段}}')
  remember();custom.push([f.name.replace(/\.html?$/i,''),'#ffffff','#111111',html])
  Object.assign(state,{id:library().length-1,tint:'',bg:'',color:'',size:100,spacing:0})
- tab=0;zoom=0;showWhole=null;refresh();setPane(1);notice('模板已载入，本次编辑有效')
+ tab=0;zoom=0;showWhole=null;refresh();setPane(1);notice('模板已载入，随最近排版保存在本机')
  })
 }
 bind('#tabs button',i=>{tab=i;fields()})
@@ -1469,7 +1527,7 @@ function switchPanel(i){
  else setPane(i)
 }
 for(const el of all('.close-sheet,#veil'))el.onclick=closeRoomPanel
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open)closeRoomPanel()})
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!bulletin.open&&!dialog.open)closeRoomPanel()})
 for(const el of all('footer [data-nav]'))el.onclick=()=>switchPanel(+el.dataset.nav)
 
 let pendingFont=0,fontTimer,failedFont,currentFonts=new Map()
@@ -1801,7 +1859,8 @@ refresh()
 setupRoom({getLocal,writeLocal,notice,modal,accountKey:scopeId})
 setupCollage({notice,modal})
 $('#room').inert=$('footer').inert=false
-if(state.values.正文)notice('已恢复本标签页的正文，请重新核对身份与打码')
+const bulletin=setupBulletin(scopeId,true)
+if(hasLayout&&!bulletin.open)notice('已恢复最近一次排版')
 
 // This API is reachable only from the same-origin, parent SillyTavern frame.
 // A selection is a string, never HTML, a URL parameter or a server request.
@@ -1828,7 +1887,6 @@ function bringExcerpt(excerpt,next) {
   return
  }
  if(key&&currentText===excerpt){
-  receiveRoles(next,true)
   dialog.close();$('#writePage').click();closeRoomPanel()
   return
  }
@@ -1850,18 +1908,23 @@ function bringExcerpt(excerpt,next) {
 if(window.frameElement?.dataset.paperlyScope){
  window.paperlyLocal=Object.freeze({
   open(text,next={}){
-   if(text)bringExcerpt(text,next)
-   else receiveRoles(next,!state.values.正文)
+   if(text){
+    const first=bulletin.open
+    bringExcerpt(text,next)
+    // The first-use notice must remain above the selection conflict dialog.
+    if(first&&dialog.open){bulletin.close();bulletin.showModal()}
+   }else if(!hasLayout)receiveRoles(next,true)
    requestAnimationFrame(adjust)
   },
   pause(){
    if($('#sound').getAttribute('aria-pressed')==='true')$('#sound').click()
+   if(bulletin.open)bulletin.close()
    if(dialog.open&&$('#excerptNew'))dialog.close()
    checkpoint()
   }
  })
  window.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!dialog.open&&document.body.dataset.pane==='home'){
+  if(e.key==='Escape'&&!bulletin.open&&!dialog.open&&document.body.dataset.pane==='home'){
    e.stopImmediatePropagation()
    e.preventDefault()
    window.frameElement.dispatchEvent(new Event('paperly:close',{bubbles:true}))
